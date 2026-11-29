@@ -2,6 +2,7 @@ module
 
 public import Mahjong.DirectWaitGeneration
 public meta import Mahjong.DirectWaitGeneration
+import Mathlib.Util.AssertNoSorry
 
 @[expose] public section
 
@@ -11,6 +12,8 @@ namespace MahjongTests.DirectWaitGeneration
 
 open _root_.DirectWaitGeneration
 open _root_.WaitCompletionFinder
+
+assert_no_sorry waitDerivation_isWinningInterpretation
 
 /-!
 7枚形 (`n = 2`) について、全牌姿約1800万件や全 Seed 約1050万件ではなく、選択部品に

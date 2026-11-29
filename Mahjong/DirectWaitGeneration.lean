@@ -541,6 +541,56 @@ theorem wait_cons_hand_perm_winningShape (derivation : WaitDerivation n) :
   exact (List.mergeSort_perm _ _).cons derivation.1.wait |>.trans
     (List.perm_cons_erase waitInShape).symm
 
+/-- A generated wait derivation satisfies the shared structural interpretation. -/
+theorem waitDerivation_isWinningInterpretation (derivation : WaitDerivation n) :
+    (MahjongDomain.MentsuHandDecomposition.mk derivation.1.shape.pair
+      (List.ofFn derivation.1.shape.mentsu)).IsWinningInterpretation
+        (MahjongDomain.TileCounts.ofList (hand derivation)) derivation.1.wait
+        (derivation.1.shape.component derivation.1.selected) := by
+  have validParts :
+      (componentKindAfterRemovingWait derivation.1.wait
+        (derivation.1.shape.component derivation.1.selected)).isSome = true := by
+    have h := derivation.2
+    simp only [Seed.valid, Bool.and_eq_true] at h
+    exact h.1.1.1
+  have member := wait_mem_component_of_componentKind_isSome
+    derivation.1.wait (derivation.1.shape.component derivation.1.selected) validParts
+  constructor
+  · cases hselected : derivation.1.selected with
+    | pair =>
+        simpa [hselected, WinningShape.component, WinningComponent.tiles,
+          MahjongDomain.Pair.tiles] using member
+    | mentsu index =>
+        simp only [hselected, WinningShape.component] at member ⊢
+        constructor
+        · exact List.mem_ofFn.mpr ⟨index, rfl⟩
+        · simpa [WinningComponent.tiles, MentsuCandidate.tiles] using member
+  · intro tile
+    have hcount := (wait_cons_hand_perm_winningShape derivation).count tile
+    rw [MahjongDomain.MentsuHandDecomposition.counts_eq_parts]
+    dsimp only
+    rw [MahjongDomain.MentsuCandidateList.counts_eq_list_count,
+      MahjongDomain.TileCounts.ofList_apply]
+    have htiles :
+        (List.ofFn fun i => (Sum.inr (derivation.1.shape.mentsu i) :
+          WinningComponent)).flatMap WinningComponent.tiles =
+        (List.ofFn derivation.1.shape.mentsu).flatMap MentsuCandidate.orderedTiles := by
+      rw [List.ofFn_comp']
+      rw [List.flatMap_map]
+      rfl
+    by_cases heq : tile = derivation.1.wait
+    · subst tile
+      simpa [WinningShape.tiles, WinningShape.components, WinningComponent.tiles,
+        MahjongDomain.Pair.tiles, MahjongDomain.Pair.orderedTiles,
+        MahjongDomain.TileCounts.ofList_apply, List.flatMap_map,
+        Function.comp_def, List.count_cons, htiles, Nat.add_comm, Nat.add_left_comm] using hcount.symm
+    · have hne : derivation.1.wait ≠ tile := Ne.symm heq
+      simpa [WinningShape.tiles, WinningShape.components, WinningComponent.tiles,
+        MahjongDomain.Pair.tiles, MahjongDomain.Pair.orderedTiles,
+        MahjongDomain.TileCounts.ofList_apply, List.flatMap_map,
+        Function.comp_def, List.count_cons, htiles, heq, hne,
+        Nat.add_comm, Nat.add_left_comm] using hcount.symm
+
 example :
     let seed : Seed 0 :=
       { shape :=
@@ -550,6 +600,25 @@ example :
         wait := .honor Honor.red }
     let derivation : WaitDerivation 0 := ⟨seed, by native_decide⟩
     (derivation.1.wait :: hand derivation).Perm derivation.1.shape.tiles := by
+  native_decide
+
+example :
+    let shape : WinningShape 4 :=
+      { pair := ⟨.honor 2⟩
+        mentsu := fun i =>
+          if i.val = 0 then .shuntsu ⟨.man, 0⟩
+          else if i.val = 1 then .shuntsu ⟨.man, 2⟩
+          else if i.val = 2 then .koutsu (.suited .pin 6)
+          else .koutsu (.suited .sou 7) }
+    let first : WaitDerivation 4 :=
+      ⟨⟨shape, .mentsu 0, .suited .man 2⟩, by native_decide⟩
+    let second : WaitDerivation 4 :=
+      ⟨⟨shape, .mentsu 1, .suited .man 2⟩, by native_decide⟩
+    hand first = hand second ∧
+      componentKindAfterRemovingWait first.1.wait
+        (first.1.shape.component first.1.selected) = some .penchan ∧
+      componentKindAfterRemovingWait second.1.wait
+        (second.1.shape.component second.1.selected) = some .ryanmen := by
   native_decide
 
 private theorem winningShape_tiles_length (shape : WinningShape n) :
