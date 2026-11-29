@@ -201,17 +201,11 @@ def componentKindAfterRemovingWait (wait : Tile) (component : WinningComponent) 
     | .inr (.koutsu tile) =>
       if tile == wait then some .toitsu else none
     | .inr (.shuntsu ⟨domainSuit, start⟩) =>
-      match wait with
-      | .honor _ => none
-      | .suited waitSuit rank =>
-          if waitSuit != domainSuit then none
-          else if rank == MahjongDomain.ShuntsuStart.firstRank start then
-            some (if ShuntsuStart.isLast start then .penchan else .ryanmen)
-          else if rank == MahjongDomain.ShuntsuStart.middleRank start then
-            some .kanchan
-          else if rank == MahjongDomain.ShuntsuStart.lastRank start then
-            some (if ShuntsuStart.isFirst start then .penchan else .ryanmen)
-          else none
+      match (⟨domainSuit, start⟩ : MahjongDomain.Shuntsu).winningWait wait with
+      | some .ryanmen => some .ryanmen
+      | some .kanchan => some .kanchan
+      | some .penchan => some .penchan
+      | none => none
 
       example : componentKindAfterRemovingWait
         (.suited .man 4) (WinningComponent.pair (.suited .man 4)) = some .tanki := rfl

@@ -166,7 +166,8 @@ private theorem wait_mem_component_of_componentKind_isSome
   · rcases mentsu with shuntsuPattern | tile
     · rcases shuntsuPattern with ⟨suit, start⟩
       cases wait with
-      | honor honor => simp [componentKindAfterRemovingWait] at valid
+      | honor honor =>
+          simp [componentKindAfterRemovingWait, MahjongDomain.Shuntsu.winningWait] at valid
       | suited waitSuit rank =>
           by_cases sameSuit : waitSuit = suit
           · subst waitSuit
@@ -179,8 +180,17 @@ private theorem wait_mem_component_of_componentKind_isSome
               · by_cases last : rank = MahjongDomain.ShuntsuStart.lastRank start
                 · subst rank
                   simp [WinningComponent.tiles, MentsuCandidate.orderedTiles, Shuntsu.orderedTiles]
-                · simp [componentKindAfterRemovingWait, first, middle, last] at valid
-          · simp [componentKindAfterRemovingWait, sameSuit] at valid
+                · have hout :
+                    rank.val < start.val ∨ rank.val > start.val + 2 := by
+                      simp only [Fin.ext_iff] at first middle last
+                      simp [MahjongDomain.ShuntsuStart.firstRank,
+                        MahjongDomain.ShuntsuStart.middleRank,
+                        MahjongDomain.ShuntsuStart.lastRank] at first middle last
+                      omega
+                  simp [componentKindAfterRemovingWait,
+                    MahjongDomain.Shuntsu.winningWait, hout] at valid
+          · simp [componentKindAfterRemovingWait,
+              MahjongDomain.Shuntsu.winningWait, sameSuit] at valid
     · simp only [componentKindAfterRemovingWait] at valid
       split at valid
       · have tileEq : tile = wait := by
@@ -209,25 +219,22 @@ private theorem componentKind_isSome_of_wait_mem
           · injection first with suitEq rankEq
             subst waitSuit
             subst rank
-            simp [componentKindAfterRemovingWait]
+            simp [componentKindAfterRemovingWait, Shuntsu.winningWait,
+              MahjongDomain.ShuntsuStart.firstRank]
+            by_cases hstart : start.val = 6 <;> simp [hstart]
+            by_cases hzero : start = 0 <;> simp [hzero]
           · injection middle with suitEq rankEq
             subst waitSuit
             subst rank
-            simp only [componentKindAfterRemovingWait]
-            rw [show (suit !=
-              suit) = false by simp]
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            split <;> simp
+            simp [componentKindAfterRemovingWait, Shuntsu.winningWait,
+              MahjongDomain.ShuntsuStart.middleRank]
           · injection last with suitEq rankEq
             subst waitSuit
             subst rank
-            simp only [componentKindAfterRemovingWait]
-            rw [show (suit !=
-              suit) = false by simp]
-            simp only [Bool.false_eq_true, ↓reduceIte]
-            split
-            · simp
-            · split <;> simp
+            simp [componentKindAfterRemovingWait, Shuntsu.winningWait,
+              MahjongDomain.ShuntsuStart.lastRank]
+            by_cases hstart : start = 0 <;> simp [hstart]
+            by_cases h6 : start.val = 6 <;> simp [h6]
           · contradiction
     · simp [WinningComponent.tiles, MentsuCandidate.orderedTiles] at member
       subst wait
