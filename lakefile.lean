@@ -2,6 +2,7 @@ import Lake
 open Lake DSL System
 
 package «mahjong-wait-classification» where
+  srcDir := "."
   leanOptions := #[
     -- Enable well-founded recursion default (useful for dependent types)
     ⟨`autoImplicit, false⟩
