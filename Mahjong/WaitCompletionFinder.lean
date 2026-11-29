@@ -68,7 +68,7 @@ theorem exists_removeTiles_eq_some_iff_perm (available wanted remaining : List T
           (inductionHypothesis (available.erase tile)).mpr tailPerm
         refine ⟨output, ?_, outputPerm⟩
         simp only [removeTiles]
-        rw [if_pos (by simpa using member)]
+        rw [ite_eq_left (by simpa using member)]
         exact removed
 
 example :

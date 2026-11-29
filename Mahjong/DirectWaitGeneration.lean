@@ -440,6 +440,7 @@ def Internal.seedEquiv (n : Nat) :
   right_inv _ := rfl
 
 /-- Seed 全体の列挙を避け、各フィールドを独立に符号化する構造的な `Encodable`。 -/
+@[instance_reducible]
 noncomputable def seedEncodable (n : Nat) : Encodable (Seed n) := by
   letI : Encodable Tile := Fintype.toEncodable Tile
   letI : Encodable MahjongDomain.Pair := Fintype.toEncodable MahjongDomain.Pair
