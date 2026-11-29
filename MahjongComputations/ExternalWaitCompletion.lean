@@ -26,7 +26,7 @@ deriving BEq, DecidableEq, Repr
 
 def Internal.winningComponentAlphabet : List WinningComponent :=
   Tile.all.map WinningComponent.pair ++
-    MentsuCandidate.candidates.map fun mentsu => (.inr mentsu : WinningComponent)
+    classificationMentsuCandidates.map fun mentsu => (.inr mentsu : WinningComponent)
 
 open Internal
 

@@ -22,7 +22,10 @@ Tenhou IDは入力境界の形式であり、分類の内部表現には持ち�
 正本とする。分類側は共有`Pair`、`Shuntsu`、`MentsuCandidate`を直接利用する。
 順序付き展開はCoreの`Pair.orderedTiles`、`Shuntsu.orderedTiles`、
 `MentsuCandidate.orderedTiles`を正本とし、順子はランク昇順とする。分類固有の
-候補列挙は分類側に残す。牌種も共有型を直接使うため、展開時の牌種変換はない。
+候補列挙順は`classificationMentsuCandidates`と
+`classificationMentsuOrderKey`で明示的に保持する。これはCoreの網羅的で重複のない
+`MentsuCandidate.candidates`を旧分類順に整列するもので、Core側の列挙順は共有契約に
+しない。牌種も共有型を直接使うため、展開時の牌種変換はない。
 共有仕様との牌種多重度の一致と、分類の牌列順・候補列挙順・結果・重複数の維持を
 別々に検証する。共有仕様への接続のために分類の列挙結果を正規化・重複除去しない。
 `WinningPartitionSpec`は分類固有の分割仕様であり、単に名前を

@@ -80,79 +80,29 @@ end ShuntsuStart
 部品の牌種列はCoreの順序付き展開を利用する。
 -/
 
-deriving instance BEq, ReflBEq, LawfulBEq, Repr, Fintype for MahjongDomain.Pair
+deriving instance BEq, ReflBEq, LawfulBEq, Repr for MahjongDomain.Pair
 deriving instance BEq, ReflBEq, LawfulBEq, Repr for MahjongDomain.Shuntsu
 deriving instance BEq, ReflBEq, LawfulBEq, Repr for MahjongDomain.MentsuCandidate
 
 open MahjongDomain (Shuntsu MentsuCandidate)
 
+def classificationMentsuOrderKey : MentsuCandidate → Nat
+  | .shuntsu ⟨suit, start⟩ =>
+      (match suit with | .man => 0 | .pin => 1 | .sou => 2) * 7 + start.val
+  | .koutsu tile => 21 + tile.index.val
+
+/-- Candidate traversal order retained by the classifier, independent of Core list order. -/
+def classificationMentsuCandidates : List MentsuCandidate :=
+  MentsuCandidate.candidates.mergeSort fun first second =>
+    decide (classificationMentsuOrderKey first ≤ classificationMentsuOrderKey second)
+
+theorem mem_classificationMentsuCandidates (candidate : MentsuCandidate) :
+    candidate ∈ classificationMentsuCandidates := by
+  simp [classificationMentsuCandidates, MentsuCandidate.mem_candidates]
+
 /-!
 ## メンツ
 -/
-namespace MahjongDomain.MentsuCandidate
-
-/-!
-## 完成面子候補と列挙
-
-`MentsuCandidate` は、通常形で完成面子として扱う候補を順子または刻子として表す。
-`candidates` は全順子候補と全刻子候補を並べ、`mem_candidates` がその列挙に
-取りこぼしがないことを確認する。
--/
-
-/-- すべての完成面子候補を含む実行可能な列挙。 -/
-def candidates : List MentsuCandidate :=
-  (MahjongDomain.Suit.all.flatMap fun suit =>
-    List.ofFn fun start : ShuntsuStart => MentsuCandidate.shuntsu ⟨suit, start⟩) ++
-  Tile.all.map MentsuCandidate.koutsu
-
-/--
-任意の完成面子候補は、実行用候補列 `MentsuCandidate.candidates` に含まれる。
-
-この定理は、完成面子候補を列挙して調べる処理が、順子候補と刻子候補を取りこぼさないことを保証する。
-証明では候補を順子の場合と刻子の場合に分ける。順子の場合はスートと開始位置から作った順子候補列に
-含まれることを示し、刻子の場合は `Tile.mem_all` を使って、刻子に使う牌種が標準牌種列に含まれることを示す。
-
-読むためのLean語彙: `inductive`, `namespace`, `theorem`, `cases`, `rcases`, `simp`, `left`, `refine`, `?_`, `exact`, `∈`。
--/
-theorem mem_candidates (mentsu : MentsuCandidate) :
-    mentsu ∈ candidates := by
-  cases mentsu with
-  | shuntsu shuntsuPattern =>
-      rcases shuntsuPattern with ⟨suit, start⟩
-      simp only [candidates, List.mem_append, List.mem_flatMap]
-      left
-      refine ⟨suit, ?_, ?_⟩
-      · cases suit <;> simp [MahjongDomain.Suit.all]
-      · apply List.mem_ofFn.mpr
-        exact ⟨start, rfl⟩
-  | koutsu tile =>
-      simp only [candidates, List.mem_append, List.mem_map]
-      right
-      exact ⟨tile, Tile.mem_all _, rfl⟩
-
-/-- 完成面子候補が順子であることを表す述語。 -/
-def IsShuntsu : MentsuCandidate → Prop
-  | .shuntsu _ => True
-  | _ => False
-
-/--
-字牌を含む完成面子候補は順子ではない。
-
-この定理は、順子が同じスートの連続する数牌だけからなる、という麻雀上の制約をLean上の
-`MentsuCandidate` に対して確認する。候補が刻子なら順子ではない。候補が順子なら、
-`Shuntsu.orderedTiles` は数牌だけを返すため、字牌が含まれるという仮定と矛盾する。
-
-読むためのLean語彙: `Prop`, `theorem`, `∈`, `¬`, `cases`, `simp`, `at`。
--/
-theorem honor_not_in_shuntsu (candidate : MentsuCandidate) (honor : Honor)
-    (honor_mem : Tile.honor honor ∈ candidate.orderedTiles) : ¬candidate.IsShuntsu := by
-  cases candidate with
-  | koutsu tile => simp [IsShuntsu]
-  | shuntsu shuntsuPattern =>
-      cases shuntsuPattern
-      simp [orderedTiles, Shuntsu.orderedTiles] at honor_mem
-
-end MahjongDomain.MentsuCandidate
 
 /-!
 ## 雀頭と完成面子を同じ和了構成部品として扱う

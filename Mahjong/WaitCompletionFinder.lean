@@ -162,7 +162,7 @@ def decomposeMentsu : Nat → List Tile → List (List MentsuCandidate)
   | 0, tiles =>
       if tiles.isEmpty then [[]] else []
   | fuel + 1, tiles =>
-      List.flatten (MentsuCandidate.candidates.map fun mentsu =>
+      List.flatten (classificationMentsuCandidates.map fun mentsu =>
         match removeTiles tiles (MentsuCandidate.orderedTiles mentsu) with
         | some remaining =>
             (decomposeMentsu fuel remaining).map fun winningComponents => mentsu :: winningComponents
@@ -237,7 +237,8 @@ theorem mem_decomposeMentsu_iff_spec (fuel : Nat) (tiles : List Tile)
             apply List.mem_flatten.mpr
             refine ⟨(decomposeMentsu fuel remaining).map fun tail => mentsu :: tail, ?_, ?_⟩
             · apply List.mem_map.mpr
-              exact ⟨mentsu, MentsuCandidate.mem_candidates mentsu, by simp [removeEq]⟩
+              exact ⟨mentsu, mem_classificationMentsuCandidates mentsu,
+                by simp [removeEq]⟩
             · exact List.mem_map.mpr ⟨rest, restMember, rfl⟩
 
 example :
@@ -755,7 +756,7 @@ example : decide (IsTenpai ([] : List Tile)) = false := by
 
 /-- `tiles` から完成面子を1つ取り除いて得られる牌種リストの候補。 -/
 def mentsuReductions (tiles : List Tile) : List (List Tile) :=
-  MentsuCandidate.candidates.filterMap fun mentsu =>
+  classificationMentsuCandidates.filterMap fun mentsu =>
     removeTiles tiles (MentsuCandidate.orderedTiles mentsu)
 
 def manzu (ranks : List Rank) : List Tile :=

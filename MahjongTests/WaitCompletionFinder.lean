@@ -109,12 +109,12 @@ example :
 
 /-- Candidate ordering and repeated candidates are observable in the raw decomposition search. -/
 example :
-    MentsuCandidate.candidates.take 2 =
+    classificationMentsuCandidates.take 2 =
       [.shuntsu ⟨.man, ⟨0, by decide⟩⟩,
        .shuntsu ⟨.man, ⟨1, by decide⟩⟩] ∧
-    (MentsuCandidate.candidates.drop 20).take 2 =
+    (classificationMentsuCandidates.drop 20).take 2 =
       [.shuntsu ⟨.sou, ⟨6, by decide⟩⟩, .koutsu (.suited .man 0)] ∧
-    MentsuCandidate.candidates.getLast? = some (.koutsu (.honor 6)) ∧
+    classificationMentsuCandidates.getLast? = some (.koutsu (.honor 6)) ∧
     decomposeMentsu 2 (manzu [0, 1, 2, 0, 1, 2]) =
       [[.shuntsu ⟨.man, ⟨0, by decide⟩⟩, .shuntsu ⟨.man, ⟨0, by decide⟩⟩]] ∧
     decomposeMentsu 2 (manzu [0, 1, 2, 3, 4, 5]) =

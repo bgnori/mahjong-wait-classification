@@ -246,7 +246,7 @@ private theorem componentKind_isSome_of_wait_mem
 def mentsuFunctions : (n : Nat) → List (Fin n → MentsuCandidate)
   | 0 => [fun index => Fin.elim0 index]
   | n + 1 =>
-      MentsuCandidate.candidates.flatMap fun first =>
+      classificationMentsuCandidates.flatMap fun first =>
         (mentsuFunctions n).map fun rest index => Fin.cases first rest index
 
 /-- 任意の面子関数は再帰生成リストに含まれる。 -/
@@ -262,7 +262,7 @@ private theorem mem_mentsuFunctions (mentsu : Fin n → MentsuCandidate) :
       let rest : Fin n → MentsuCandidate := fun index => mentsu index.succ
       have restMember := inductionHypothesis rest
       simp only [mentsuFunctions, List.mem_flatMap]
-      refine ⟨mentsu 0, MentsuCandidate.mem_candidates (mentsu 0), ?_⟩
+      refine ⟨mentsu 0, mem_classificationMentsuCandidates (mentsu 0), ?_⟩
       apply List.mem_map.mpr
       refine ⟨rest, restMember, ?_⟩
       funext index
