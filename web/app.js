@@ -3,9 +3,9 @@
   const result = document.getElementById("result");
   const examples = document.getElementById("examples");
   const PROFILES = {
-    healthy: "healthy (問題なし)",
+    healthy: "healthy (待ち抑制・冗長曖昧性なし)",
     suppressionOnly: "suppressionOnly (待ちの抑制あり)",
-    ambiguityOnly: "ambiguityOnly (分解の冗長あり)",
+    ambiguityOnly: "ambiguityOnly (冗長曖昧性あり)",
     both: "both (抑制・冗長の両方)",
   };
 
