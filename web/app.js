@@ -32,7 +32,7 @@
       const r = WaitClassifier.classify(text);
       const dl = el("dl");
       row(dl, "分類 ID", String(r.classificationId));
-      row(dl, "病理プロファイル", PROFILES[r.pathologyProfile]);
+      row(dl, "病的プロファイル", PROFILES[r.pathologyProfile]);
       const waits = el("span");
       r.waits.forEach((w) => waits.append(el("span", WaitClassifier.TILE_NAMES[w], "tile")));
       row(dl, "待ち", waits);
