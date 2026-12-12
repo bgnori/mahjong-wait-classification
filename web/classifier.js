@@ -240,6 +240,23 @@
 
   const classify = (text) => classifyCounts(parseHand(text));
 
+  function sevenPairsWait(counts) {
+    let pairs = 0;
+    let wait = null;
+    for (const [tile, count] of counts.entries()) {
+      if (count === 0) continue;
+      if (count === 2) pairs++;
+      else if (count === 1 && wait === null) wait = tile;
+      else return null;
+    }
+    return pairs === 6 ? wait : null;
+  }
+
+  function tenpaiShapes(counts) {
+    validate(counts);
+    return { standard: analyze(counts).waits.size > 0, sevenPairsWait: sevenPairsWait(counts) };
+  }
+
   function findTenpaiDiscards(counts) {
     validate(counts, [14]);
     const candidates = [];
@@ -248,7 +265,13 @@
       const remaining = counts.slice();
       remaining[discard]--;
       const { waits } = analyze(remaining);
-      if (waits.size) candidates.push({ discard, remaining, furiten: waits.has(discard) });
+      const pairWait = sevenPairsWait(remaining);
+      if (waits.size || pairWait !== null) {
+        candidates.push({
+          discard, remaining, standard: waits.size > 0, sevenPairsWait: pairWait,
+          furiten: waits.has(discard) || pairWait === discard,
+        });
+      }
     });
     return candidates;
   }
@@ -285,7 +308,7 @@
   })();
 
   return {
-    classify, classifyCounts, decompose, decomposeCounts, findTenpaiDiscards, parseHand,
+    classify, classifyCounts, decompose, decomposeCounts, findTenpaiDiscards, parseHand, tenpaiShapes,
     parseInputHand: (text) => parseCounts(text, INPUT_SIZES), TILE_NAMES,
     WaitClassificationError, InvalidHandError, NotTenpaiError,
     UnknownIrreducibleClassificationError, AmbiguousReductionError,

@@ -98,6 +98,27 @@ assert.deepStrictEqual(C.findTenpaiDiscards(C.parseInputHand("159m19p19s1234567z
 assert.throws(() => C.parseInputHand("1111123456789m1z"), C.InvalidHandError);
 assert.throws(() => C.classify("1234m111222333z5z"), C.InvalidHandError);
 
+const shapes = (hand) => C.tenpaiShapes(C.parseInputHand(hand));
+assert.deepStrictEqual(shapes("122m3344p5566s77z"), { standard: false, sevenPairsWait: 0 });
+assert.deepStrictEqual(shapes("1122334455667m"), { standard: true, sevenPairsWait: 6 });
+assert.strictEqual(shapes("11112m3344p5566s").sevenPairsWait, null);
+assert.strictEqual(shapes("19m19p19s1234567z").sevenPairsWait, null);
+
+function pairDiscards(hand) {
+  return C.findTenpaiDiscards(C.parseInputHand(hand)).map((candidate) => [
+    C.TILE_NAMES[candidate.discard], C.TILE_NAMES[candidate.sevenPairsWait],
+    candidate.standard, candidate.furiten,
+  ]);
+}
+assert.deepStrictEqual(pairDiscards("1122m3344p5566s77z"),
+  ["1m", "2m", "3p", "4p", "5s", "6s", "7z"].map(tile => [tile, tile, false, true]));
+assert.deepStrictEqual(pairDiscards("122m3344p5566s177z"), [
+  ["1m", "1z", false, false],
+  ["1z", "1m", false, false],
+]);
+assert.deepStrictEqual(pairDiscards("1122334455667m1z").find(([tile]) => tile === "1z"),
+  ["1z", "7m", true, false]);
+
 for (const [hand, expected] of [
   ["1111z", { mentsuHand: 1 }],
   ["147m258p3z", { mentsuHand: 4 }],

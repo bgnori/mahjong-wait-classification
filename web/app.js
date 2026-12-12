@@ -60,6 +60,12 @@
     }
   }
 
+  function renderSevenPairs(container, wait, heading) {
+    const dl = el("dl");
+    row(dl, "待ち", el("span", WaitClassifier.TILE_NAMES[wait], "tile"));
+    container.append(el(heading, "七対子の待ち"), dl);
+  }
+
   function render() {
     result.replaceChildren();
     const text = input.value.trim();
@@ -67,28 +73,29 @@
     try {
       const counts = WaitClassifier.parseInputHand(text);
       if (counts.reduce((sum, count) => sum + count, 0) !== 14) {
-        try {
-          renderTenpai(result, counts, "h2", "入力牌姿の待ち分解");
-        } catch (e) {
-          if (!(e instanceof WaitClassifier.NotTenpaiError)) throw e;
-          result.append(el("p", e.message));
+        const { standard, sevenPairsWait } = WaitClassifier.tenpaiShapes(counts);
+        if (standard) renderTenpai(result, counts, "h2", "入力牌姿の待ち分解");
+        if (sevenPairsWait !== null) renderSevenPairs(result, sevenPairsWait, "h2");
+        if (!standard && sevenPairsWait === null) {
+          result.append(el("p", "面子手・七対子のテンパイではありません。"));
           renderShanten(counts);
         }
         return;
       }
       const candidates = WaitClassifier.findTenpaiDiscards(counts);
       if (!candidates.length) {
-        result.append(el("p", "どの牌を切っても標準形のテンパイになりません。"));
+        result.append(el("p", "どの牌を切っても面子手・七対子のテンパイになりません。"));
         renderShanten(counts);
         return;
       }
       result.append(el("h2", `テンパイになる打牌 (${candidates.length} 種)`));
-      for (const { discard, remaining, furiten } of candidates) {
+      for (const { discard, remaining, standard, sevenPairsWait, furiten } of candidates) {
         const section = el("section");
         const tile = WaitClassifier.TILE_NAMES[discard];
         section.append(el("h3", `${tile} 切り`));
         if (furiten) section.append(el("p", `フリテン（切った ${tile} が待ちに含まれます。ロン不可）`));
-        renderTenpai(section, remaining, "h4", "打牌後の待ち分解");
+        if (standard) renderTenpai(section, remaining, "h4", "打牌後の待ち分解");
+        if (sevenPairsWait !== null) renderSevenPairs(section, sevenPairsWait, "h4");
         result.append(section);
       }
     } catch (e) {
