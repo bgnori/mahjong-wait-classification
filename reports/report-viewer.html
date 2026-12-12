@@ -152,6 +152,17 @@
       font-size: 2.84rem;
     }
     .raw-tiles { color: var(--muted); font-size: .82rem; margin-top: .25rem; }
+    .decomposition-button { min-height: 0; margin-top: .35rem; padding: .25rem .5rem; font-size: .85rem; }
+    .decomposition-dialog {
+      width: min(54rem, calc(100% - 2rem));
+      max-height: calc(100% - 2rem);
+      border: 1px solid var(--border);
+      border-radius: .8rem;
+      background: var(--surface);
+      color: var(--text);
+      padding: 1.1rem;
+    }
+    .decomposition-dialog::backdrop { background: #0009; }
     .code-list { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: normal; overflow-wrap: anywhere; }
     .report-layout { display: grid; grid-template-columns: minmax(190px, 240px) minmax(0, 1fr); gap: 1rem; align-items: start; }
     .report-nav { position: sticky; top: 1rem; display: grid; gap: .4rem; padding: .7rem; border: 1px solid var(--border); border-radius: .8rem; background: var(--surface); }
@@ -239,6 +250,9 @@
   </footer>
 </main>
 
+<script src="../web/classification-table.js"></script>
+<script src="../web/classifier.js"></script>
+<script src="../web/decomposition-view.js"></script>
 <script>
   "use strict";
 
@@ -354,6 +368,34 @@
     wrapper.append(element("div", "tile-row"));
     wrapper.firstChild.append(tileNodes(notation));
     wrapper.append(element("div", "raw-tiles", notation || "—"));
+    return wrapper;
+  }
+
+  function handDisplay(notation, prominent = false) {
+    const wrapper = tileDisplay(notation, prominent);
+    if (!notation) return wrapper;
+    const button = element("button", "decomposition-button", "待ち分解を見る");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      const dialog = element("dialog", "decomposition-dialog");
+      const title = element("h2", "", `待ち分解: ${notation}`);
+      const close = element("button", "", "閉じる");
+      close.type = "button";
+      close.addEventListener("click", () => dialog.close());
+      dialog.setAttribute("aria-label", `待ち分解: ${notation}`);
+      dialog.append(title);
+      try {
+        dialog.append(WaitDecompositionView.render(notation));
+      } catch (error) {
+        if (!(error instanceof WaitClassifier.WaitClassificationError)) throw error;
+        dialog.append(element("p", "error", error.message));
+      }
+      dialog.append(close);
+      dialog.addEventListener("close", () => dialog.remove());
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+    wrapper.append(button);
     return wrapper;
   }
 
@@ -724,7 +766,7 @@
         {text: group.profileLabel, sortValue: pathologyProfiles.findIndex(profile => profile.key === group.profile)},
         {text: formatNumber(group.count), sortValue: group.count, className: "number"},
         {text: formatNumber(group.relationGroupCount), sortValue: group.relationGroupCount, className: "number"},
-        {node: tileDisplay(group.representativeTiles, true), sortValue: group.representativeTiles},
+        {node: handDisplay(group.representativeTiles, true), sortValue: group.representativeTiles},
         {node: tileDisplay(group.representativeWaits, true), sortValue: group.representativeWaits},
       ])));
     };
@@ -760,7 +802,7 @@
         { text: codeLabel(group.waitDecompositionCodes), sortValue: group.waitDecompositionCodes, className: "code-list" },
         { text: String(group.waitDecompositionCodesKey ?? ""), sortValue: group.waitDecompositionCodesKey, className: "code-list" },
         { text: formatNumber(group.count), sortValue: group.count, className: "number" },
-        { node: tileDisplay(group.representativeTiles, true), sortValue: group.representativeTiles },
+        { node: handDisplay(group.representativeTiles, true), sortValue: group.representativeTiles },
         { node: tileDisplay(group.representativeWaits, true), sortValue: group.representativeWaits },
       ]);
       tableHolder.replaceChildren(paginatedTable([
@@ -840,7 +882,7 @@
           {text: formatNumber(group.count), sortValue: group.count, className: "number"},
           {text: breakdown, sortValue: activePathologyDegrees(group)},
           {text: group.componentRelations || "", sortValue: group.componentRelations || ""},
-          {node: tileDisplay(group.representativeTiles, true), sortValue: group.representativeTiles},
+          {node: handDisplay(group.representativeTiles, true), sortValue: group.representativeTiles},
           {node: tileDisplay(group.representativeWaits, true), sortValue: group.representativeWaits},
         ];
       })));
@@ -905,7 +947,7 @@
         (filter.value === "" || waitTileKindCount(shape.waits) === Number(filter.value)) &&
         `${shape.tiles || ""} ${shape.waits || ""} ${shape.reducibility || ""} ${codeLabel(shape.waitDecompositionCodes)}`.toLowerCase().includes(query)
       ).map(shape => [
-        {node: tileDisplay(shape.tiles), sortValue: shape.tiles},
+        {node: handDisplay(shape.tiles), sortValue: shape.tiles},
         {node: tileDisplay(shape.waits), sortValue: shape.waits},
         {text: shape.reducibility === "irreducible" ? "既約" : shape.reducibility === "reducible" ? "可約" : "—", sortValue: shape.reducibility || ""},
         {text: codeLabel(shape.waitDecompositionCodes), sortValue: shape.waitDecompositionCodes, className: "code-list"},
@@ -949,10 +991,10 @@
         {text: codeLabel(group.waitDecompositionCodes), sortValue: group.waitDecompositionCodes},
         {text: group.reducibility === "reducible" ? "可約" : "既約", sortValue: group.reducibility},
         {text: formatNumber(group.count), sortValue: group.count, className: "number"},
-        {node: tileDisplay(group.representativeTiles, true), sortValue: group.representativeTiles},
+        {node: handDisplay(group.representativeTiles, true), sortValue: group.representativeTiles},
         {node: tileDisplay(group.representativeWaits, true), sortValue: group.representativeWaits},
         {node: tileDisplay(group.removedComponent, true), sortValue: group.removedComponent},
-        {node: tileDisplay(group.remainingTiles, true), sortValue: group.remainingTiles},
+        {node: handDisplay(group.remainingTiles, true), sortValue: group.remainingTiles},
         {node: tileDisplay(group.remainingWaits, true), sortValue: group.remainingWaits},
         {text: `${group.originalCoreCount} → ${group.remainingCoreCount}`, sortValue: group.originalCoreCount},
       ])));

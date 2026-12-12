@@ -15,7 +15,10 @@ REPORT_PATHS = (
     Path("reports/ten-tile-report.json"),
     Path("reports/thirteen-tile-report.json"),
 )
-CLASSIFIER_FILES = ("index.html", "app.js", "classifier.js", "classification-table.js")
+CLASSIFIER_FILES = (
+    "index.html", "app.js", "classifier.js", "classification-table.js",
+    "decomposition-view.js",
+)
 
 
 def result_revision(path: Path, repository: str) -> dict[str, str]:
@@ -49,7 +52,10 @@ def write_report(source: Path, destination: Path, revision: dict[str, str]) -> N
 
 def build(output: Path, repository: str) -> None:
     output.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / "reports/report-viewer.html", output / "index.html")
+    viewer = (ROOT / "reports/report-viewer.html").read_text(encoding="utf-8")
+    (output / "index.html").write_text(
+        viewer.replace('src="../web/', 'src="classifier/'), encoding="utf-8"
+    )
     for path in REPORT_PATHS:
         write_report(
             ROOT / path,

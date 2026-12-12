@@ -29,15 +29,23 @@
     const text = input.value.trim();
     if (!text) return;
     try {
-      const r = WaitClassifier.classify(text);
-      const dl = el("dl");
-      row(dl, "分類 ID", String(r.classificationId));
-      row(dl, "病的プロファイル", PROFILES[r.pathologyProfile]);
-      const waits = el("span");
-      r.waits.forEach((w) => waits.append(el("span", WaitClassifier.TILE_NAMES[w], "tile")));
-      row(dl, "待ち", waits);
-      row(dl, "waitDecompositionCodes", el("code", "[" + r.waitDecompositionCodes.join(", ") + "]"));
-      result.append(dl);
+      WaitClassifier.parseHand(text);
+      const decomposition = WaitDecompositionView.render(text);
+      try {
+        const r = WaitClassifier.classify(text);
+        const dl = el("dl");
+        row(dl, "分類 ID", String(r.classificationId));
+        row(dl, "病的プロファイル", PROFILES[r.pathologyProfile]);
+        const waits = el("span");
+        r.waits.forEach((w) => waits.append(el("span", WaitClassifier.TILE_NAMES[w], "tile")));
+        row(dl, "待ち", waits);
+        row(dl, "waitDecompositionCodes", el("code", "[" + r.waitDecompositionCodes.join(", ") + "]"));
+        result.append(dl);
+      } catch (e) {
+        if (!(e instanceof WaitClassifier.WaitClassificationError)) throw e;
+        result.append(el("p", e.message, "error"));
+      }
+      result.append(el("h2", "入力牌姿の待ち分解"), decomposition);
     } catch (e) {
       if (!(e instanceof WaitClassifier.WaitClassificationError)) throw e;
       result.append(el("p", e.message, "error"));

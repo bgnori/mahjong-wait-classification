@@ -15,6 +15,18 @@ class BuildPagesTest(unittest.TestCase):
                 build_pages.build(output, "example/project")
             self.assertFalse((output / "ci").exists())
 
+    def test_build_includes_shared_decomposition_scripts(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output = Path(temporary_directory)
+            with patch.object(build_pages, "result_revision", return_value={}):
+                build_pages.build(output, "example/project")
+            viewer = (output / "index.html").read_text(encoding="utf-8")
+            classifier = (output / "classifier/index.html").read_text(encoding="utf-8")
+            for name in ("classification-table.js", "classifier.js", "decomposition-view.js"):
+                self.assertIn(f'src="classifier/{name}"', viewer)
+                self.assertIn(f'src="{name}"', classifier)
+                self.assertTrue((output / "classifier" / name).is_file())
+
     def test_write_report_adds_result_revision(self) -> None:
         revision = {
             "commit": "a" * 40,

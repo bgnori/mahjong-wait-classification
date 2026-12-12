@@ -26,7 +26,7 @@
     lookup[size] = new Map(lists.map((codes, i) => [codes.join(","), i]));
   }
 
-  function parseHand(text) {
+  function parseHand(text, allowSingle = false) {
     const counts = new Array(34).fill(0);
     const base = { m: 0, p: 9, s: 18, z: 27 };
     const normalized = text.replace(/\s+/g, "");
@@ -42,13 +42,14 @@
         counts[base[suit] + rank - 1]++;
       }
     }
-    return validate(counts);
+    return validate(counts, allowSingle);
   }
 
-  function validate(counts) {
+  function validate(counts, allowSingle = false) {
     const total = counts.reduce((a, b) => a + b, 0);
-    if (!SIZES.includes(total)) {
-      throw new InvalidHandError(`牌数は 4, 7, 10, 13 のいずれかにしてください (現在 ${total} 枚)`);
+    if (!SIZES.includes(total) && !(allowSingle && total === 1)) {
+      const sizes = allowSingle ? "1, 4, 7, 10, 13" : "4, 7, 10, 13";
+      throw new InvalidHandError(`牌数は ${sizes} のいずれかにしてください (現在 ${total} 枚)`);
     }
     if (counts.some((c) => c > 4)) throw new InvalidHandError("同じ牌は 4 枚までです");
     return counts;
@@ -118,32 +119,37 @@
 
   const compareCore = (a, b) => a[0] - b[0] || a[1][0] - b[1][0] || (a[1][1] ?? -1) - (b[1][1] ?? -1);
 
-  // Returns { codes: sorted number[], cores: Set<string>, waits: Set<number> }.
-  const analyze = memo((counts) => {
-    const entries = new Set();
-    const cores = new Set();
-    const waits = new Set();
+  function forEachWaitComponent(counts, visit) {
     for (let wait = 0; wait < 34; wait++) {
       if (counts[wait] === 4) continue;
       const completed = counts.slice();
       completed[wait]++;
       for (const partition of winningPartitions(completed)) {
         partition.forEach((component, selected) => {
-          if (!contains(component, wait)) return;
-          const [prime, tiles] = incomplete(component, wait);
-          const coreParts = [[prime, tiles]];
-          partition.forEach((c, i) => {
-            if (i !== selected && c[0] === PAIR) coreParts.push([TOITSU, [c[1], c[1]]]);
-          });
-          coreParts.sort(compareCore);
-          let product = 1;
-          partition.forEach((c, i) => { product *= i === selected ? prime : completePrime(c); });
-          entries.add(wait + ":" + product);
-          cores.add(wait + "/" + coreParts.map(([p, t]) => p + "[" + t.join(".") + "]").join(";"));
-          waits.add(wait);
+          if (contains(component, wait)) visit(wait, partition, selected);
         });
       }
     }
+  }
+
+  // Returns { codes: sorted number[], cores: Set<string>, waits: Set<number> }.
+  const analyze = memo((counts) => {
+    const entries = new Set();
+    const cores = new Set();
+    const waits = new Set();
+    forEachWaitComponent(counts, (wait, partition, selected) => {
+      const [prime, tiles] = incomplete(partition[selected], wait);
+      const coreParts = [[prime, tiles]];
+      partition.forEach((c, i) => {
+        if (i !== selected && c[0] === PAIR) coreParts.push([TOITSU, [c[1], c[1]]]);
+      });
+      coreParts.sort(compareCore);
+      let product = 1;
+      partition.forEach((c, i) => { product *= i === selected ? prime : completePrime(c); });
+      entries.add(wait + ":" + product);
+      cores.add(wait + "/" + coreParts.map(([p, t]) => p + "[" + t.join(".") + "]").join(";"));
+      waits.add(wait);
+    });
     const codes = [...entries].map((e) => Number(e.split(":")[1])).sort((a, b) => a - b);
     return { codes, cores, waits };
   });
@@ -229,6 +235,28 @@
 
   const classify = (text) => classifyCounts(parseHand(text));
 
+  function decompose(text) {
+    const counts = parseHand(text, true);
+    const decompositions = new Map();
+    forEachWaitComponent(counts, (wait, partition, selected) => {
+      const parts = partition.map((part, i) => {
+        const [prime, tiles] = i === selected
+          ? incomplete(part, wait)
+          : [completePrime(part), part[0] === SEQUENCE
+            ? [part[1], part[1] + 1, part[1] + 2]
+            : Array(part[0] === PAIR ? 2 : 3).fill(part[1])];
+        return { kind: prime, tiles, winning: i === selected };
+      });
+      parts.sort((a, b) =>
+        a.tiles[0] - b.tiles[0] || a.kind - b.kind ||
+        a.tiles.length - b.tiles.length || Number(a.winning) - Number(b.winning));
+      const entry = { wait, parts };
+      decompositions.set(JSON.stringify(entry), entry);
+    });
+    if (!decompositions.size) throw new NotTenpaiError("テンパイ形(標準形)ではありません");
+    return [...decompositions.values()].sort((a, b) => a.wait - b.wait);
+  }
+
   const TILE_NAMES = (() => {
     const names = [];
     for (const s of "mps") for (let r = 1; r <= 9; r++) names.push(r + s);
@@ -237,7 +265,7 @@
   })();
 
   return {
-    classify, classifyCounts, parseHand, TILE_NAMES,
+    classify, classifyCounts, decompose, parseHand, TILE_NAMES,
     WaitClassificationError, InvalidHandError, NotTenpaiError,
     UnknownIrreducibleClassificationError, AmbiguousReductionError,
   };

@@ -43,4 +43,48 @@ assert.throws(() => C.classify("1111111m"), C.InvalidHandError);
 assert.throws(() => C.classify("1m"), C.InvalidHandError);
 assert.throws(() => C.classify("8z1111m"), C.InvalidHandError);
 assert.throws(() => C.classify("1111z"), C.NotTenpaiError);
+
+assert.deepStrictEqual(C.decompose("1234m"), [
+  { wait: 0, parts: [
+    { kind: 2, tiles: [0], winning: true },
+    { kind: 13, tiles: [1, 2, 3], winning: false },
+  ] },
+  { wait: 3, parts: [
+    { kind: 13, tiles: [0, 1, 2], winning: false },
+    { kind: 2, tiles: [3], winning: true },
+  ] },
+]);
+
+const complex = C.decompose("4455556677899m");
+assert.deepStrictEqual(complex.map(d => d.wait), [3, 7, 8]);
+assert.deepStrictEqual(complex[1].parts, [
+  { kind: 13, tiles: [3, 4, 5], winning: false },
+  { kind: 13, tiles: [3, 4, 5], winning: false },
+  { kind: 3, tiles: [4, 4], winning: false },
+  { kind: 7, tiles: [6, 8], winning: true },
+  { kind: 13, tiles: [6, 7, 8], winning: false },
+]);
+
+const overlapping = C.decompose("5677778889s");
+assert.deepStrictEqual(overlapping.map(d => d.wait), [21, 25, 25, 26]);
+assert.deepStrictEqual(overlapping.filter(d => d.wait === 25).map(d =>
+  d.parts.find(part => part.winning).kind).sort((a, b) => a - b), [3, 7]);
+assert.deepStrictEqual(C.decompose("1m"), [
+  { wait: 0, parts: [{ kind: 2, tiles: [0], winning: true }] },
+]);
+assert.deepStrictEqual(C.decompose("3450m"), C.decompose("3455m"));
+assert.throws(() => C.decompose("1111z"), C.NotTenpaiError);
+assert.throws(() => C.decompose("1111111m"), C.InvalidHandError);
+
+for (const hand of ["4455556677899m", "1122334455667m", "1223m111z"]) {
+  const counts = C.parseHand(hand);
+  const decompositions = C.decompose(hand);
+  assert.strictEqual(new Set(decompositions.map(d => JSON.stringify(d))).size, decompositions.length);
+  for (const { parts } of decompositions) {
+    const reconstructed = new Array(34).fill(0);
+    for (const part of parts) for (const tile of part.tiles) reconstructed[tile]++;
+    assert.deepStrictEqual(reconstructed, counts);
+    assert.strictEqual(parts.filter(part => part.winning).length, 1);
+  }
+}
 console.log("ok");
