@@ -11,9 +11,17 @@
   }
 
   function render(hand) {
+    return renderDecompositions(WaitClassifier.decompose(hand));
+  }
+
+  function renderCounts(counts) {
+    return renderDecompositions(WaitClassifier.decomposeCounts(counts));
+  }
+
+  function renderDecompositions(decompositions) {
     const container = document.createElement("div");
     const groups = new Map();
-    for (const { wait, parts } of WaitClassifier.decompose(hand)) {
+    for (const { wait, parts } of decompositions) {
       if (!groups.has(wait)) groups.set(wait, []);
       groups.get(wait).push(parts);
     }
@@ -36,5 +44,5 @@
     return container;
   }
 
-  root.WaitDecompositionView = { render };
+  root.WaitDecompositionView = { render, renderCounts };
 })(typeof self !== "undefined" ? self : this);

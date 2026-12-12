@@ -76,6 +76,27 @@ assert.deepStrictEqual(C.decompose("3450m"), C.decompose("3455m"));
 assert.throws(() => C.decompose("1111z"), C.NotTenpaiError);
 assert.throws(() => C.decompose("1111111m"), C.InvalidHandError);
 
+const counts14 = C.parseInputHand("1234m111222333z5z");
+const discards = C.findTenpaiDiscards(counts14);
+assert.deepStrictEqual(discards.map(({ discard, remaining, furiten }) => [
+  C.TILE_NAMES[discard], C.classifyCounts(remaining).waits.map(wait => C.TILE_NAMES[wait]), furiten,
+]), [
+  ["1m", ["5z"], false],
+  ["4m", ["5z"], false],
+  ["5z", ["1m", "4m"], false],
+]);
+assert.deepStrictEqual(C.decomposeCounts(discards[2].remaining), C.decompose("1234m111222333z"));
+assert.deepStrictEqual(counts14, C.parseInputHand("1234m111222333z5z"));
+
+const redFive = C.findTenpaiDiscards(C.parseInputHand("11123456789990m"))
+  .filter(({ discard }) => C.TILE_NAMES[discard] === "5m");
+assert.strictEqual(redFive.length, 1);
+assert.strictEqual(redFive[0].furiten, true);
+assert.deepStrictEqual(C.classifyCounts(redFive[0].remaining), C.classify("1112345678999m"));
+assert.deepStrictEqual(C.findTenpaiDiscards(C.parseInputHand("159m19p19s1234567z")), []);
+assert.throws(() => C.parseInputHand("1111123456789m1z"), C.InvalidHandError);
+assert.throws(() => C.classify("1234m111222333z5z"), C.InvalidHandError);
+
 for (const hand of ["4455556677899m", "1122334455667m", "1223m111z"]) {
   const counts = C.parseHand(hand);
   const decompositions = C.decompose(hand);

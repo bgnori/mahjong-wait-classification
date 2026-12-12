@@ -18,6 +18,8 @@
   class AmbiguousReductionError extends WaitClassificationError {}
 
   const SIZES = [4, 7, 10, 13];
+  const DECOMPOSITION_SIZES = [1, ...SIZES];
+  const INPUT_SIZES = [...SIZES, 14];
   const PAIR = 0, SEQUENCE = 1, TRIPLET = 2;
   const TANKI = 2, TOITSU = 3, RYANMEN = 5, KANCHAN = 7, PENCHAN = 11, SHUNTSU = 13, KOUTSU = 17;
 
@@ -27,6 +29,10 @@
   }
 
   function parseHand(text, allowSingle = false) {
+    return parseCounts(text, allowSingle ? DECOMPOSITION_SIZES : SIZES);
+  }
+
+  function parseCounts(text, sizes) {
     const counts = new Array(34).fill(0);
     const base = { m: 0, p: 9, s: 18, z: 27 };
     const normalized = text.replace(/\s+/g, "");
@@ -42,14 +48,13 @@
         counts[base[suit] + rank - 1]++;
       }
     }
-    return validate(counts, allowSingle);
+    return validate(counts, sizes);
   }
 
-  function validate(counts, allowSingle = false) {
+  function validate(counts, sizes = SIZES) {
     const total = counts.reduce((a, b) => a + b, 0);
-    if (!SIZES.includes(total) && !(allowSingle && total === 1)) {
-      const sizes = allowSingle ? "1, 4, 7, 10, 13" : "4, 7, 10, 13";
-      throw new InvalidHandError(`牌数は ${sizes} のいずれかにしてください (現在 ${total} 枚)`);
+    if (!sizes.includes(total)) {
+      throw new InvalidHandError(`牌数は ${sizes.join(", ")} のいずれかにしてください (現在 ${total} 枚)`);
     }
     if (counts.some((c) => c > 4)) throw new InvalidHandError("同じ牌は 4 枚までです");
     return counts;
@@ -235,8 +240,23 @@
 
   const classify = (text) => classifyCounts(parseHand(text));
 
-  function decompose(text) {
-    const counts = parseHand(text, true);
+  function findTenpaiDiscards(counts) {
+    validate(counts, [14]);
+    const candidates = [];
+    counts.forEach((count, discard) => {
+      if (!count) return;
+      const remaining = counts.slice();
+      remaining[discard]--;
+      const { waits } = analyze(remaining);
+      if (waits.size) candidates.push({ discard, remaining, furiten: waits.has(discard) });
+    });
+    return candidates;
+  }
+
+  const decompose = (text) => decomposeCounts(parseHand(text, true));
+
+  function decomposeCounts(counts) {
+    validate(counts, DECOMPOSITION_SIZES);
     const decompositions = new Map();
     forEachWaitComponent(counts, (wait, partition, selected) => {
       const parts = partition.map((part, i) => {
@@ -265,7 +285,8 @@
   })();
 
   return {
-    classify, classifyCounts, decompose, parseHand, TILE_NAMES,
+    classify, classifyCounts, decompose, decomposeCounts, findTenpaiDiscards, parseHand,
+    parseInputHand: (text) => parseCounts(text, INPUT_SIZES), TILE_NAMES,
     WaitClassificationError, InvalidHandError, NotTenpaiError,
     UnknownIrreducibleClassificationError, AmbiguousReductionError,
   };
