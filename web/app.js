@@ -44,6 +44,22 @@
     container.append(el(heading, title), decomposition);
   }
 
+  function renderShanten(counts) {
+    const { mentsuHand, sevenPairs, thirteenOrphans, overall } = WaitShanten.calculate(counts);
+    const format = (value) => value === -1 ? "-1（和了形）" : value === 0 ? "0（テンパイ）" : String(value);
+    const dl = el("dl");
+    if (overall !== undefined) row(dl, "総合", format(overall));
+    row(dl, "面子手", format(mentsuHand));
+    if (overall !== undefined) {
+      row(dl, "七対子", format(sevenPairs));
+      row(dl, "国士無双", format(thirteenOrphans));
+    }
+    result.append(el("h2", "シャンテン数"), dl);
+    if (overall === undefined) {
+      result.append(el("p", "固定面子の牌種が不明なため、入力部分だけで計算しています。", "hint"));
+    }
+  }
+
   function render() {
     result.replaceChildren();
     const text = input.value.trim();
@@ -51,12 +67,19 @@
     try {
       const counts = WaitClassifier.parseInputHand(text);
       if (counts.reduce((sum, count) => sum + count, 0) !== 14) {
-        renderTenpai(result, counts, "h2", "入力牌姿の待ち分解");
+        try {
+          renderTenpai(result, counts, "h2", "入力牌姿の待ち分解");
+        } catch (e) {
+          if (!(e instanceof WaitClassifier.NotTenpaiError)) throw e;
+          result.append(el("p", e.message));
+          renderShanten(counts);
+        }
         return;
       }
       const candidates = WaitClassifier.findTenpaiDiscards(counts);
       if (!candidates.length) {
         result.append(el("p", "どの牌を切っても標準形のテンパイになりません。"));
+        renderShanten(counts);
         return;
       }
       result.append(el("h2", `テンパイになる打牌 (${candidates.length} 種)`));

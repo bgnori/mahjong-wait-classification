@@ -26,6 +26,8 @@ class BuildPagesTest(unittest.TestCase):
                 self.assertIn(f'src="classifier/{name}"', viewer)
                 self.assertIn(f'src="{name}"', classifier)
                 self.assertTrue((output / "classifier" / name).is_file())
+            self.assertIn('src="shanten.js"', classifier)
+            self.assertTrue((output / "classifier/shanten.js").is_file())
 
     def test_write_report_adds_result_revision(self) -> None:
         revision = {

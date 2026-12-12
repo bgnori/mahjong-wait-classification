@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const C = require("./classifier.js");
 const T = require("./classification-table.js");
+const { calculate } = require("./shanten.js");
 
 const reports = [
   [4, "four-tile-direct-report.json", 11],
@@ -96,6 +97,17 @@ assert.deepStrictEqual(C.classifyCounts(redFive[0].remaining), C.classify("11123
 assert.deepStrictEqual(C.findTenpaiDiscards(C.parseInputHand("159m19p19s1234567z")), []);
 assert.throws(() => C.parseInputHand("1111123456789m1z"), C.InvalidHandError);
 assert.throws(() => C.classify("1234m111222333z5z"), C.InvalidHandError);
+
+for (const [hand, expected] of [
+  ["1111z", { mentsuHand: 1 }],
+  ["147m258p3z", { mentsuHand: 4 }],
+  ["147m258p369s1z", { mentsuHand: 6 }],
+  ["123m456p789s11122z", { mentsuHand: -1, sevenPairs: 4, thirteenOrphans: 8, overall: -1 }],
+  ["1122m3344p5566s7z", { mentsuHand: 3, sevenPairs: 0, thirteenOrphans: 10, overall: 0 }],
+  ["19m19p19s11234567z", { mentsuHand: 7, sevenPairs: 5, thirteenOrphans: -1, overall: -1 }],
+]) {
+  assert.deepStrictEqual(calculate(C.parseInputHand(hand)), expected, hand);
+}
 
 for (const hand of ["4455556677899m", "1122334455667m", "1223m111z"]) {
   const counts = C.parseHand(hand);
