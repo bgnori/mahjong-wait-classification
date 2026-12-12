@@ -78,7 +78,13 @@ assert.throws(() => C.decompose("1111z"), C.NotTenpaiError);
 assert.throws(() => C.decompose("1111111m"), C.InvalidHandError);
 
 const counts14 = C.parseInputHand("1234m111222333z5z");
-const discards = C.findTenpaiDiscards(counts14);
+const allDiscards = C.analyzeDiscards(counts14);
+assert.deepStrictEqual(allDiscards.map(({ discard, remaining }) => [
+  C.TILE_NAMES[discard], calculate(remaining).overall,
+]), [
+  ["1m", 0], ["2m", 1], ["3m", 1], ["4m", 0], ["1z", 1], ["2z", 1], ["3z", 1], ["5z", 0],
+]);
+const discards = allDiscards.filter(candidate => candidate.standard);
 assert.deepStrictEqual(discards.map(({ discard, remaining, furiten }) => [
   C.TILE_NAMES[discard], C.classifyCounts(remaining).waits.map(wait => C.TILE_NAMES[wait]), furiten,
 ]), [
@@ -89,12 +95,16 @@ assert.deepStrictEqual(discards.map(({ discard, remaining, furiten }) => [
 assert.deepStrictEqual(C.decomposeCounts(discards[2].remaining), C.decompose("1234m111222333z"));
 assert.deepStrictEqual(counts14, C.parseInputHand("1234m111222333z5z"));
 
-const redFive = C.findTenpaiDiscards(C.parseInputHand("11123456789990m"))
+const redFive = C.analyzeDiscards(C.parseInputHand("11123456789990m"))
   .filter(({ discard }) => C.TILE_NAMES[discard] === "5m");
 assert.strictEqual(redFive.length, 1);
 assert.strictEqual(redFive[0].furiten, true);
 assert.deepStrictEqual(C.classifyCounts(redFive[0].remaining), C.classify("1112345678999m"));
-assert.deepStrictEqual(C.findTenpaiDiscards(C.parseInputHand("159m19p19s1234567z")), []);
+const noSupportedWaits = C.analyzeDiscards(C.parseInputHand("159m19p19s1234567z"));
+assert.strictEqual(noSupportedWaits.length, 14);
+assert(noSupportedWaits.every(({ standard, sevenPairsWait }) => !standard && sevenPairsWait === null));
+assert.deepStrictEqual(noSupportedWaits.filter(({ remaining }) => calculate(remaining).overall === 0)
+  .map(({ discard }) => C.TILE_NAMES[discard]), ["5m"]);
 assert.throws(() => C.parseInputHand("1111123456789m1z"), C.InvalidHandError);
 assert.throws(() => C.classify("1234m111222333z5z"), C.InvalidHandError);
 
@@ -105,7 +115,8 @@ assert.strictEqual(shapes("11112m3344p5566s").sevenPairsWait, null);
 assert.strictEqual(shapes("19m19p19s1234567z").sevenPairsWait, null);
 
 function pairDiscards(hand) {
-  return C.findTenpaiDiscards(C.parseInputHand(hand)).map((candidate) => [
+  return C.analyzeDiscards(C.parseInputHand(hand)).filter(candidate => candidate.sevenPairsWait !== null)
+    .map((candidate) => [
     C.TILE_NAMES[candidate.discard], C.TILE_NAMES[candidate.sevenPairsWait],
     candidate.standard, candidate.furiten,
   ]);

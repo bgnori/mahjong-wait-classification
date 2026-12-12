@@ -44,7 +44,7 @@
     container.append(el(heading, title), decomposition);
   }
 
-  function renderShanten(counts) {
+  function renderShanten(container, counts, heading) {
     const { mentsuHand, sevenPairs, thirteenOrphans, overall } = WaitShanten.calculate(counts);
     const format = (value) => value === -1 ? "-1（和了形）" : value === 0 ? "0（テンパイ）" : String(value);
     const dl = el("dl");
@@ -54,9 +54,9 @@
       row(dl, "七対子", format(sevenPairs));
       row(dl, "国士無双", format(thirteenOrphans));
     }
-    result.append(el("h2", "シャンテン数"), dl);
+    container.append(el(heading, "シャンテン数"), dl);
     if (overall === undefined) {
-      result.append(el("p", "固定面子の牌種が不明なため、入力部分だけで計算しています。", "hint"));
+      container.append(el("p", "固定面子の牌種が不明なため、入力部分だけで計算しています。", "hint"));
     }
   }
 
@@ -78,21 +78,17 @@
         if (sevenPairsWait !== null) renderSevenPairs(result, sevenPairsWait, "h2");
         if (!standard && sevenPairsWait === null) {
           result.append(el("p", "面子手・七対子のテンパイではありません。"));
-          renderShanten(counts);
+          renderShanten(result, counts, "h2");
         }
         return;
       }
-      const candidates = WaitClassifier.findTenpaiDiscards(counts);
-      if (!candidates.length) {
-        result.append(el("p", "どの牌を切っても面子手・七対子のテンパイになりません。"));
-        renderShanten(counts);
-        return;
-      }
-      result.append(el("h2", `テンパイになる打牌 (${candidates.length} 種)`));
+      const candidates = WaitClassifier.analyzeDiscards(counts);
+      result.append(el("h2", `打牌ごとの結果 (${candidates.length} 種)`));
       for (const { discard, remaining, standard, sevenPairsWait, furiten } of candidates) {
         const section = el("section");
         const tile = WaitClassifier.TILE_NAMES[discard];
         section.append(el("h3", `${tile} 切り`));
+        renderShanten(section, remaining, "h4");
         if (furiten) section.append(el("p", `フリテン（切った ${tile} が待ちに含まれます。ロン不可）`));
         if (standard) renderTenpai(section, remaining, "h4", "打牌後の待ち分解");
         if (sevenPairsWait !== null) renderSevenPairs(section, sevenPairsWait, "h4");

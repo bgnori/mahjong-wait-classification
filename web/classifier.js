@@ -257,7 +257,7 @@
     return { standard: analyze(counts).waits.size > 0, sevenPairsWait: sevenPairsWait(counts) };
   }
 
-  function findTenpaiDiscards(counts) {
+  function analyzeDiscards(counts) {
     validate(counts, [14]);
     const candidates = [];
     counts.forEach((count, discard) => {
@@ -266,12 +266,10 @@
       remaining[discard]--;
       const { waits } = analyze(remaining);
       const pairWait = sevenPairsWait(remaining);
-      if (waits.size || pairWait !== null) {
-        candidates.push({
-          discard, remaining, standard: waits.size > 0, sevenPairsWait: pairWait,
-          furiten: waits.has(discard) || pairWait === discard,
-        });
-      }
+      candidates.push({
+        discard, remaining, standard: waits.size > 0, sevenPairsWait: pairWait,
+        furiten: waits.has(discard) || pairWait === discard,
+      });
     });
     return candidates;
   }
@@ -308,7 +306,7 @@
   })();
 
   return {
-    classify, classifyCounts, decompose, decomposeCounts, findTenpaiDiscards, parseHand, tenpaiShapes,
+    classify, classifyCounts, decompose, decomposeCounts, analyzeDiscards, parseHand, tenpaiShapes,
     parseInputHand: (text) => parseCounts(text, INPUT_SIZES), TILE_NAMES,
     WaitClassificationError, InvalidHandError, NotTenpaiError,
     UnknownIrreducibleClassificationError, AmbiguousReductionError,
