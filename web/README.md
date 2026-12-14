@@ -26,6 +26,8 @@ python3 -m http.server 8000 --directory web
 
 `sitemap.xml` はPagesビルドでプロジェクト直下に公開します。Google Search Consoleには
 `https://bgnori.github.io/mahjong-wait-classification/sitemap.xml` を登録できます。
+classifierの `hand` パラメータ付き共有URLは、パラメータなしのclassifierをcanonicalとして指定します。
+検索エンジンによる正規URLの選択やインデックス登録を保証するものではありません。
 `robots.txt` はドメイン共通の `https://bgnori.github.io/robots.txt` 用のひな形です。
 プロジェクトのPagesからはドメイン直下に配置できないため、自動公開されません。
 有効にするにはドメイン直下を管理するGitHub Pagesサイトで公開してください。

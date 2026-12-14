@@ -41,6 +41,19 @@ class BuildPagesTest(unittest.TestCase):
                 "google-site-verification: googlef0d3e3448c6a51cd.html\n",
             )
 
+    def test_classifier_canonical_omits_hand_parameter(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output = Path(temporary_directory)
+            with patch.object(build_pages, "result_revision", return_value={}):
+                build_pages.build(output, "example/project")
+            classifier = (output / "classifier/index.html").read_text(encoding="utf-8")
+            self.assertEqual(classifier.count('rel="canonical"'), 1)
+            self.assertIn(
+                '<link rel="canonical" href="https://bgnori.github.io/'
+                'mahjong-wait-classification/classifier/">',
+                classifier,
+            )
+
     def test_build_includes_public_page_sitemap(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             output = Path(temporary_directory)
