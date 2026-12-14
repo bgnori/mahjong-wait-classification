@@ -2,9 +2,8 @@
 
 A Lean 4 formalization and computational study of Mahjong mathematics. The project models tiles, tile patterns, standard-form wait semantics, wait cores, and exhaustive classifications, with machine-checked specifications and executable reports.
 
-**The Lean implementation is the authoritative specification.** The Python and
-Go implementations are subordinate ports for external use and cross-checking;
-they do not define independent specifications. If their behavior or
+**The Lean implementation is the authoritative specification.** The Python
+examples do not define an independent specification. If their behavior or
 documentation differs, the Lean definitions under [`Mahjong/`](Mahjong/) take
 precedence.
 
@@ -47,12 +46,12 @@ of these checks.
 │   ├── WaitCompletion.lean
 │   ├── WaitCompletionFinder.lean
 │   ├── WaitDecompositionCode.lean
+│   ├── IrreducibleClassification.lean
 │   ├── DirectWaitGeneration.lean
 │   ├── Tenpai.lean
 │   └── README.md
 ├── MahjongTests/          # Explicitly-built computational regression tests
 ├── MahjongComputations/   # Explicitly-built exhaustive computations and reports
-├── mahjong/               # Importable Go classification package
 ├── docs/                  # Reading order and Lean/domain vocabulary
 └── reports/               # Generated computation reports
 ```
@@ -146,29 +145,21 @@ At ten tiles the property fails even for irreducible hands: healthy
 `2333345777p` and redundantly ambiguous `3335666678s` have the same
 classification.
 
-### Go package
+### Lean classification API
 
-The irreducible decomposition classifier and pathology-profile classifier are
-also available as the importable Go package
-`github.com/bgnori/mahjong-wait-classification/mahjong`. It accepts Tenhou physical
-tile IDs (`0..135`), including red fives. `ClassifyIrreducibleWait` returns
-decomposition codes, pathology profile, and stable classification ID;
-`PathologyProfileForHand` checks the input hand itself, including reducible
-hands. This package is subordinate to the Lean specification: specification
-changes must be made in Lean first and then ported to Go. See
-[`mahjong/README.md`](mahjong/README.md) for usage and testing.
-
-The package also provides `WaitDecompositionCodesInt37`,
-`PathologyProfileForHandInt37`, `ClassifyIrreducibleWaitInt37`, and
-`ClassifyIrreducibleWaitIDInt37` for the versioned `aka37-int37/v1` input
-format. Each `int` is one closed tile: `0..9`, `10..19`, and `20..29` encode
-manzu, pinzu, and souzu respectively: `0`, `10`, and `20` are red fives;
-`1..9`, `11..19`, and `21..29` encode ranks `1..9` in each suit. `30..36`
-encode honors `1z..7z`. Repeated values represent copies, with at most four of
-a kind, at most one red five and three ordinary fives per suit, and at most
-four fives combined per suit. Red and ordinary fives normalize to the same
-classifier kind. For example, `[1, 2, 2, 3]` represents `1223m`; melds and
-physical copy identity are not represented.
+The former Go package is retired. In
+[`Mahjong.IrreducibleClassification`](Mahjong/IrreducibleClassification.lean),
+call `loadTable "reports"` once, then `classifyInt37 table [1, 2, 2, 3]`
+for `1223m`. It accepts 4, 7, 10, or 13 standing tiles in Core's Int37
+encoding, checks physical capacity, and normalizes red fives. It reports the
+stable ID, decomposition codes, and pathology profile of the reachable
+irreducible class. The ID table comes from the checked-in computation reports;
+the one-tile base class can be reached by reduction but is not accepted as
+direct input. Invalid, non-tenpai, unknown, and ambiguous inputs return
+distinct failures. For Tenhou physical IDs, use Core's
+[`decodeTenhouIds`](../mahjong-domain-core/MahjongDomain/Tenhou.lean) before
+converting the decoded IDs with `TenhouId.int37Index`. For raw codes or pathology witnesses on the original hand,
+use [`Mahjong.WaitDecompositionCode`](Mahjong/WaitDecompositionCode.lean).
 
 ### GCP Batch pilot
 
@@ -204,11 +195,11 @@ not byte-identical. Compare against `reports/seven-tile-report.json` with
 
 Choose a dev container configuration based on the workload:
 
-| Configuration | Workload | Go | Minimum host requirements |
-| --- | --- | --- | --- |
-| `development` | Normal editing, proofs, tests, Go port validation, and four-/seven-tile reports | Included | None declared |
-| `ten-tile` | Ten-tile report | Not included | 4 CPUs, 4 GB RAM, 32 GB storage |
-| `thirteen-tile` | Thirteen-tile report | Not included | 16 CPUs, 64 GB RAM, 64 GB storage |
+| Configuration | Workload | Minimum host requirements |
+| --- | --- | --- |
+| `development` | Normal editing, proofs, tests, and four-/seven-tile reports | None declared |
+| `ten-tile` | Ten-tile report | 4 CPUs, 4 GB RAM, 32 GB storage |
+| `thirteen-tile` | Thirteen-tile report | 16 CPUs, 64 GB RAM, 64 GB storage |
 
 Select the configuration when opening the repository in a VS Code dev container or in the
 Codespace creation options. Use `development` for normal local work and select a report-specific
@@ -229,10 +220,6 @@ All configurations share `.devcontainer/Dockerfile` and include Google Cloud CLI
 for remote computation management. Rebuild existing containers to install it, then verify with
 `gcloud --version`. Authenticate separately with `gcloud auth login --no-launch-browser`;
 credentials are not included in the image.
-Go is installed only in the development configurations used to validate the port.
-Run `go test ./mahjong` from the repository root to check agreement with Lean-derived
-reports, among other tests. Tile-report generation validates the Lean classification
-and does not require Go. The remote-compute Docker images do not install Go either.
 
 `hostRequirements` helps services such as Codespaces choose a suitable host; it does not impose
 Docker resource limits. None of the configurations sets Docker CPU or memory limits. After creating

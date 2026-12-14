@@ -2,8 +2,7 @@
 
 麻雀の数理を Lean 4 で形式化し、計算によって研究するリポジトリです。牌、牌姿、通常形の待ちの意味論、待ち核、既約分類などを、機械検証された仕様と全列挙レポートとして扱います。
 
-**仕様の正本はLean実装です。** PythonとGoの実装は、外部利用や相互検証のためにLeanの定義と
-計算結果を移植した従属実装であり、独立した仕様を定めるものではありません。挙動や記述に不一致が
+**仕様の正本はLean実装です。** Pythonの例は独立した仕様を定めるものではありません。挙動や記述に不一致が
 ある場合は、[`Mahjong/`](Mahjong/) 以下のLean定義を優先します。
 
 [計算結果をWebで見る](https://bgnori.github.io/mahjong-wait-classification/)
@@ -129,21 +128,16 @@ lake build sevenTileReport
 旧v2レポートも引き続き閲覧できるが、この追加情報を見るには再生成が必要。
 10・13枚形の旧分類checkpointは再利用せず、生成済みbucketから分類を再計算する。
 
-### Goからの利用
+### Leanからの利用
 
-既約形への分解分類と病的プロファイル判定は、外部モジュールからimportできるGoパッケージ
-`github.com/bgnori/mahjong-wait-classification/mahjong` としても利用できる。入力はTenhou形式の
-物理牌ID（0〜135）で、赤5も受け付ける。`ClassifyIrreducibleWait` は分解コード・病的プロファイル・
-安定した分類IDを返し、`PathologyProfileForHand` は可約形も含む入力牌姿自体の病的プロファイルを返す。
-このパッケージはLean仕様の従属実装であり、仕様変更は先にLeanへ反映し、その結果にGo実装を
-追従させる。
-
-```go
-result, err := mahjong.ClassifyIrreducibleWait([]int{0, 4, 5, 8})
-```
-
-利用例、エラー、`go test ./mahjong`、固定分類表の再生成方法は
-[`mahjong/README.md`](mahjong/README.md) を参照。
+Goパッケージは廃止した。[`Mahjong.IrreducibleClassification`](Mahjong/IrreducibleClassification.lean)で
+`loadTable "reports"` を一度実行し、たとえば `classifyInt37 table [1, 2, 2, 3]` で `1223m` を分類する。
+CoreのInt37形式で4・7・10・13枚の手元牌を受け取り、物理牌容量を検査したうえで赤5を正規化する。
+レポートに基づく既存の分類ID、分解コード、既約形の病的プロファイルを返す。
+1枚単騎は削減先として扱うが、直接入力の対象外。無効、非聴牌、分類不明、曖昧な削減は区別して返す。
+天鳳の物理牌IDはCoreの [`decodeTenhouIds`](../mahjong-domain-core/MahjongDomain/Tenhou.lean) で検査し、
+`TenhouId.int37Index` で変換する。
+元の牌姿の分解コードや病的証拠には [`Mahjong.WaitDecompositionCode`](Mahjong/WaitDecompositionCode.lean) を使う。
 
 ### GCP Batchでの試行
 
@@ -175,11 +169,11 @@ wait-coreキャッシュはプロセス内にしか存在しないためで、�
 
 devcontainerは、作業の用途に応じて次の3構成から選択する。
 
-| 構成 | 用途 | Go | ホスト最低要件 |
-| --- | --- | --- | --- |
-| `development` | 通常の編集・証明・テスト、Go移植の検証、4枚形・7枚形レポート | あり | 指定なし |
-| `ten-tile` | 10枚形レポート | なし | 4 CPU、4 GB RAM、32 GB storage |
-| `thirteen-tile` | 13枚形レポート | なし | 16 CPU、64 GB RAM、64 GB storage |
+| 構成 | 用途 | ホスト最低要件 |
+| --- | --- | --- |
+| `development` | 通常の編集・証明・テスト、4枚形・7枚形レポート | 指定なし |
+| `ten-tile` | 10枚形レポート | 4 CPU、4 GB RAM、32 GB storage |
+| `thirteen-tile` | 13枚形レポート | 16 CPU、64 GB RAM、64 GB storage |
 
 VS Codeでコンテナを開くとき、またはCodespaceの作成オプションで、使用するdevcontainer構成を
 選択する。通常のローカル作業では`development`を使い、重いレポートを生成するときだけ対応する
@@ -196,9 +190,6 @@ Docker 単体でビルドする場合は、リポジトリのルートで
 全構成で共通の`.devcontainer/Dockerfile`を使い、リモート計算の管理用にGoogle Cloud CLI
 （`gcloud`）を導入する。既存コンテナはrebuild後に`gcloud --version`で確認する。
 認証は別途`gcloud auth login --no-launch-browser`で行い、イメージに認証情報は含めない。
-Goは移植の検証を行う開発用構成にのみ導入する。リポジトリのルートで`go test ./mahjong`を
-実行して、Lean由来のレポートとの一致などを検証する。n枚形レポートの生成はLeanによる分類の
-検証であり、Goを必要としない。リモート計算用DockerイメージにもGoは導入しない。
 
 `hostRequirements`はCodespacesなどが適切なホストを選ぶための最低要件であり、Dockerの資源上限
 ではない。どの構成もDockerの`--cpus`・`--memory`制限を設定していない。Codespace作成後は次を
