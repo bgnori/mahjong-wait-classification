@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://bgnori.github.io/mahjong-wait-classification/sitemap.xml

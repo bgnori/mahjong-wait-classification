@@ -22,6 +22,14 @@ python3 -m http.server 8000 --directory web
 13・14枚形では面子手・七対子・国士無双とその最小値を表示し、`0` はテンパイ、`-1` は和了形を表します。4・7・10枚形では固定面子の牌種が不明なので、その牌の占有を考慮せず、入力部分に必要な面子と雀頭までのシャンテン数だけを表示します。
 全列挙レポートでも、代表牌姿などの「待ち分解を見る」から同じ表示を開けます。
 
+## 検索エンジン向け設定
+
+`sitemap.xml` はPagesビルドでプロジェクト直下に公開します。Google Search Consoleには
+`https://bgnori.github.io/mahjong-wait-classification/sitemap.xml` を登録できます。
+`robots.txt` はドメイン共通の `https://bgnori.github.io/robots.txt` 用のひな形です。
+プロジェクトのPagesからはドメイン直下に配置できないため、自動公開されません。
+有効にするにはドメイン直下を管理するGitHub Pagesサイトで公開してください。
+
 ## 開発
 
 - `classification-table.js` は生成物です。分類表を更新したら `python3 web/generate_table.py` で再生成します。

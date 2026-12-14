@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
@@ -39,6 +40,23 @@ class BuildPagesTest(unittest.TestCase):
                 verification_file.read_text(encoding="utf-8"),
                 "google-site-verification: googlef0d3e3448c6a51cd.html\n",
             )
+
+    def test_build_includes_public_page_sitemap(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output = Path(temporary_directory)
+            with patch.object(build_pages, "result_revision", return_value={}):
+                build_pages.build(output, "example/project")
+            sitemap = ET.parse(output / "sitemap.xml")
+            namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+            self.assertEqual(
+                [element.text for element in sitemap.findall("s:url/s:loc", namespace)],
+                [
+                    "https://bgnori.github.io/mahjong-wait-classification/",
+                    "https://bgnori.github.io/mahjong-wait-classification/classifier/",
+                ],
+            )
+            self.assertTrue((output / "index.html").is_file())
+            self.assertTrue((output / "classifier/index.html").is_file())
 
     def test_write_report_adds_result_revision(self) -> None:
         revision = {

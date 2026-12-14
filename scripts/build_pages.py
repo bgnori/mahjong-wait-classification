@@ -56,6 +56,7 @@ def build(output: Path, repository: str) -> None:
     (output / "index.html").write_text(
         viewer.replace('src="../web/', 'src="classifier/'), encoding="utf-8"
     )
+    shutil.copy2(ROOT / "web/sitemap.xml", output / "sitemap.xml")
     for path in REPORT_PATHS:
         write_report(
             ROOT / path,
