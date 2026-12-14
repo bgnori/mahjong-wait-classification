@@ -29,6 +29,17 @@ class BuildPagesTest(unittest.TestCase):
             self.assertIn('src="shanten.js"', classifier)
             self.assertTrue((output / "classifier/shanten.js").is_file())
 
+    def test_build_includes_google_site_verification_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output = Path(temporary_directory)
+            with patch.object(build_pages, "result_revision", return_value={}):
+                build_pages.build(output, "example/project")
+            verification_file = output / "classifier/googlef0d3e3448c6a51cd.html"
+            self.assertEqual(
+                verification_file.read_text(encoding="utf-8"),
+                "google-site-verification: googlef0d3e3448c6a51cd.html\n",
+            )
+
     def test_write_report_adds_result_revision(self) -> None:
         revision = {
             "commit": "a" * 40,

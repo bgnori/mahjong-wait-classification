@@ -17,7 +17,7 @@ REPORT_PATHS = (
 )
 CLASSIFIER_FILES = (
     "index.html", "app.js", "classifier.js", "classification-table.js",
-    "decomposition-view.js", "shanten.js",
+    "decomposition-view.js", "shanten.js", "googlef0d3e3448c6a51cd.html",
 )
 
 
