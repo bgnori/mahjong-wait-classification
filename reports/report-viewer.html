@@ -130,6 +130,9 @@
     th button:hover { color: var(--accent); }
     .sort-indicator { color: var(--accent); font-size: .8em; }
     tbody tr:last-child td { border-bottom: 0; }
+    .classification-target { scroll-margin-top: 3.5rem; }
+    tbody tr.classification-target td { background: light-dark(#fff2b3, #594a16); }
+    .panel.classification-target { outline: .2rem solid var(--accent); }
     td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; }
     .tile-display { min-width: 0; }
     .tile-row { display: flex; flex-wrap: wrap; gap: .18rem; min-width: 0; }
@@ -259,6 +262,7 @@
   const $ = (selector, parent = document) => parent.querySelector(selector);
   const status = $("#status");
   const reportRoot = $("#report");
+  let loadSequence = 0;
   const numberFormat = new Intl.NumberFormat("ja-JP");
   const pageSize = 25;
   const builtInReports = {
@@ -426,6 +430,10 @@
     const tbody = element("tbody");
     for (const row of rows) {
       const tr = element("tr");
+      if (row[0]?.rowId) {
+        tr.id = row[0].rowId;
+        if (location.hash === `#${tr.id}`) tr.classList.add("classification-target");
+      }
       for (const cell of row) {
         const td = element("td", cell.className || "", "");
         if (cell.node) td.append(cell.node);
@@ -456,9 +464,10 @@
       .compare(String(first), String(second));
   }
 
-  function paginatedTable(headers, rows) {
+  function paginatedTable(headers, rows, targetId = "") {
     const container = element("div");
-    let page = 0;
+    const targetIndex = rows.findIndex(row => row[0]?.rowId === targetId);
+    let page = targetIndex < 0 ? 0 : Math.floor(targetIndex / pageSize);
     let sortColumn = -1;
     let sortDirection = 1;
     const tableHolder = element("div");
@@ -721,7 +730,16 @@
     return [...groups.values()];
   }
 
-  function pathologyProfilePanel(data) {
+  function classificationRowId(tileCount, group) {
+    const codes = WaitClassificationTable.codeLists[tileCount];
+    if (!codes) return "";
+    const index = codes.findIndex(candidate =>
+      JSON.stringify(candidate) === JSON.stringify(group.waitDecompositionCodes));
+    if (index < 0) return "";
+    return `classification-${WaitClassificationTable.idOffsets[tileCount] + index}-${group.profile}`;
+  }
+
+  function pathologyProfilePanel(data, targetId) {
     const groups = pathologyProfileGroups(data);
     const section = panel(`主分類: 待ち分解コード＋病的プロファイル (${formatNumber(groups.length)})`);
     section.append(element("p", "hint",
@@ -762,18 +780,30 @@
         {label: "代表牌姿"},
         {label: "待ち"},
       ], visibleGroups.map(group => [
-        {text: codeLabel(group.waitDecompositionCodes), sortValue: group.waitDecompositionCodes, className: "code-list"},
+        {text: codeLabel(group.waitDecompositionCodes), sortValue: group.waitDecompositionCodes, className: "code-list",
+          rowId: classificationRowId(data.tileCount, group)},
         {text: group.profileLabel, sortValue: pathologyProfiles.findIndex(profile => profile.key === group.profile)},
         {text: formatNumber(group.count), sortValue: group.count, className: "number"},
         {text: formatNumber(group.relationGroupCount), sortValue: group.relationGroupCount, className: "number"},
         {node: handDisplay(group.representativeTiles, true), sortValue: group.representativeTiles},
         {node: tileDisplay(group.representativeWaits, true), sortValue: group.representativeWaits},
-      ])));
+      ]), targetId));
     };
     search.addEventListener("input", renderRows);
     waitFilter.addEventListener("change", renderRows);
     profileFilter.addEventListener("change", renderRows);
     renderRows();
+    return section;
+  }
+
+  function singleTilePanel() {
+    const section = panel("1枚単騎への還元");
+    section.id = "classification-967-healthy";
+    if (location.hash === `#${section.id}`) section.classList.add("classification-target");
+    section.append(element("p", "", "分類ID 967 は、完成面子を除くと1枚単騎になる還元終点です。1枚形は全列挙レポートに含まれず、病的プロファイルは健全です。"));
+    const example = element("a", "", "例: 1114m を分類する");
+    example.href = "classifier/?hand=1114m";
+    section.append(example);
     return section;
   }
 
@@ -1004,7 +1034,7 @@
     return section;
   }
 
-  function render(data, sourceName) {
+  function render(data, sourceName, targetId = "") {
     if (!data || data.reportType !== "mahjong-wait-report" || ![1, 2].includes(data.schemaVersion) ||
         !Number.isInteger(data.tileCount) || !data.summary) {
       throw new Error("対応していないJSONレポートです (reportType / schemaVersion を確認してください)。");
@@ -1031,8 +1061,9 @@
     }
     const sections = [overview];
     if (hasPathologyProfileData(data)) {
-      sections.push(pathologyProfilePanel(data), classificationCountPanel(data));
+      sections.push(pathologyProfilePanel(data, targetId), classificationCountPanel(data));
     }
+    if (data.tileCount === 4) sections.push(singleTilePanel());
     sections.push(
       distributionPanel(data),
       groupPanel(data),
@@ -1070,18 +1101,28 @@
     navButtons.forEach((button, index) => button.addEventListener("click", () => showSection(index)));
     layout.append(navigation, mainArea);
     reportRoot.append(layout);
-    showSection(0);
+    const targetSection = targetId ? sections.findIndex(section =>
+      section.id === targetId || section.querySelector(`[id="${targetId}"]`)) : -1;
+    showSection(targetSection >= 0 ? targetSection : 0);
     reportRoot.hidden = false;
+    if (targetId) {
+      const target = document.getElementById(targetId);
+      if (target) target.scrollIntoView({block: "center"});
+      else setStatus("指定された分類はこのレポートにありません。", true);
+    }
   }
 
   async function loadFile(file) {
     if (!file) return;
+    const sequence = ++loadSequence;
     try {
       selectBuiltInReport(null);
       const data = JSON.parse(await file.text());
+      if (sequence !== loadSequence) return;
       render(data, file.name);
       setStatus(`${file.name} を読み込みました。`);
     } catch (error) {
+      if (sequence !== loadSequence) return;
       setStatus(`読み込みに失敗しました: ${error.message}`, true);
     }
   }
@@ -1102,19 +1143,23 @@
   }
   dropZone.addEventListener("drop", event => loadFile(event.dataTransfer.files[0]));
 
-  async function loadUrl(source = $("#url-input").value.trim(), reportId = null, sourceName = source) {
+  async function loadUrl(source = $("#url-input").value.trim(), reportId = null, sourceName = source, targetId = "") {
     if (!source) {
       setStatus("JSONのURLを入力してください。", true);
       return;
     }
+    const sequence = ++loadSequence;
     selectBuiltInReport(reportId);
     setStatus(`${sourceName}を読み込んでいます。`);
     try {
       const response = await fetch(source);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      render(await response.json(), sourceName);
+      const data = await response.json();
+      if (sequence !== loadSequence) return;
       setStatus(`${sourceName}を読み込みました。`);
+      render(data, sourceName, targetId);
     } catch (error) {
+      if (sequence !== loadSequence) return;
       setStatus(`URLから読み込めませんでした: ${error.message}。ローカルファイルは選択またはドロップしてください。`, true);
     }
   }
@@ -1123,7 +1168,7 @@
     if (event.key === "Enter") loadUrl();
   });
 
-  function loadBuiltInReport(reportId, updateLocation = true) {
+  function loadBuiltInReport(reportId, updateLocation = true, targetId = "") {
     const report = builtInReports[reportId];
     if (!report) return;
     $("#url-input").value = report.source;
@@ -1131,24 +1176,47 @@
       const url = new URL(location.href);
       url.searchParams.delete("src");
       url.searchParams.set("report", reportId);
+      url.hash = targetId;
       history.replaceState(null, "", url);
     }
-    loadUrl(report.source, reportId, report.label);
+    loadUrl(report.source, reportId, report.label, targetId);
   }
 
   document.querySelectorAll("[data-report]").forEach(button => {
     button.addEventListener("click", () => loadBuiltInReport(button.dataset.report));
   });
 
-  const searchParams = new URLSearchParams(location.search);
-  const initialSource = searchParams.get("src");
-  if (initialSource) {
-    $("#url-input").value = initialSource;
-    loadUrl(initialSource);
-  } else {
-    const initialReport = searchParams.get("report");
-    loadBuiltInReport(builtInReports[initialReport] ? initialReport : "4", false);
+  function loadFragment() {
+    const match = /^#(classification-(\d+)-(healthy|suppressionOnly|ambiguityOnly|both))$/.exec(location.hash);
+    if (!match) return false;
+    const id = Number(match[2]);
+    const sizes = [4, 7, 10, 13];
+    const size = id === 967 ? 4 : sizes.find(size =>
+      id >= WaitClassificationTable.idOffsets[size] &&
+      id < WaitClassificationTable.idOffsets[size] + WaitClassificationTable.codeLists[size].length);
+    if (!size) {
+      loadSequence += 1;
+      setStatus("指定された分類IDは存在しません。", true);
+      return true;
+    }
+    loadBuiltInReport(String(size), false, match[1]);
+    return true;
   }
+
+  function loadLocation() {
+    if (loadFragment()) return;
+    const searchParams = new URLSearchParams(location.search);
+    const source = searchParams.get("src");
+    if (source) {
+      $("#url-input").value = source;
+      loadUrl(source);
+    } else {
+      const report = searchParams.get("report");
+      loadBuiltInReport(builtInReports[report] ? report : "4", false);
+    }
+  }
+  window.addEventListener("hashchange", loadLocation);
+  loadLocation();
 </script>
 <script data-goatcounter="https://bgnori.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>

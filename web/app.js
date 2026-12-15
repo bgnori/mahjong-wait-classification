@@ -30,7 +30,9 @@
     try {
       const r = WaitClassifier.classifyCounts(counts);
       const dl = el("dl");
-      row(dl, "分類 ID", String(r.classificationId));
+      const classificationLink = el("a", String(r.classificationId));
+      classificationLink.href = `../#classification-${r.classificationId}-${r.pathologyProfile}`;
+      row(dl, "分類 ID（分類表へ）", classificationLink);
       row(dl, "病的プロファイル", PROFILES[r.pathologyProfile]);
       const waits = el("span");
       r.waits.forEach((w) => waits.append(el("span", WaitClassifier.TILE_NAMES[w], "tile")));

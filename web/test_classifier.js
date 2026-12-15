@@ -2,6 +2,7 @@
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
+const vm = require("vm");
 const C = require("./classifier.js");
 const T = require("./classification-table.js");
 const { calculate } = require("./shanten.js");
@@ -152,4 +153,46 @@ for (const hand of ["4455556677899m", "1122334455667m", "1223m111z"]) {
     assert.strictEqual(parts.filter(part => part.winning).length, 1);
   }
 }
+
+class TestNode {
+  constructor(tagName) {
+    this.tagName = tagName;
+    this.children = [];
+    this.listeners = {};
+  }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = children; }
+  addEventListener(type, listener) { this.listeners[type] = listener; }
+}
+const elements = Object.fromEntries(["hand", "result", "examples"].map(id => [id, new TestNode("div")]));
+elements.hand.value = "";
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "app.js"), "utf8"), {
+  document: {
+    getElementById: id => elements[id],
+    createElement: tag => new TestNode(tag),
+  },
+  Node: TestNode,
+  location: {protocol: "file:", search: ""},
+  URLSearchParams,
+  WaitClassifier: C,
+  WaitShanten: {calculate},
+  WaitDecompositionView: {renderCounts: () => new TestNode("div")},
+});
+function classificationLinks(hand) {
+  elements.hand.value = hand;
+  elements.hand.listeners.input();
+  const links = [];
+  function visit(node) {
+    if (node.tagName === "a") links.push(node.href);
+    for (const child of node.children || []) visit(child);
+  }
+  visit(elements.result);
+  return links;
+}
+assert.deepStrictEqual(classificationLinks("1223m"), ["../#classification-5-ambiguityOnly"]);
+assert.deepStrictEqual(classificationLinks("1114m"), ["../#classification-967-healthy"]);
+assert.deepStrictEqual(classificationLinks("1234m111222333z5z"), [
+  "../#classification-967-healthy", "../#classification-967-healthy", "../#classification-7-healthy",
+]);
+assert.deepStrictEqual(classificationLinks("1111z"), []);
 console.log("ok");
