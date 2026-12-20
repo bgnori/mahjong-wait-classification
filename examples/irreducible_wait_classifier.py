@@ -41,7 +41,7 @@ class AmbiguousReductionError(WaitClassificationError):
     """Wait-core-preserving reductions reached different classifications."""
 
 
-_SUPPORTED_HAND_SIZES: Final = frozenset((4, 7, 10, 13))
+_SUPPORTED_HAND_SIZES: Final = frozenset((1, 4, 7, 10, 13))
 _TILE_TYPE_COUNT: Final = 34
 _PHYSICAL_TILE_COUNT: Final = 136
 
@@ -86,7 +86,7 @@ class IrreducibleWaitClassification:
 
 def _tenhou_tiles_to_counts(tile_ids: Sequence[int]) -> tuple[int, ...]:
     if len(tile_ids) not in _SUPPORTED_HAND_SIZES:
-        raise InvalidHandError("hand size must be one of 4, 7, 10, or 13")
+        raise InvalidHandError("hand size must be one of 1, 4, 7, 10, or 13")
 
     seen: set[int] = set()
     counts = [0] * _TILE_TYPE_COUNT
@@ -225,7 +225,7 @@ def wait_decomposition_codes(tile_ids: Sequence[int]) -> Codes:
     """Return the sorted ``waitDecompositionCodes`` list for a Tenhou hand.
 
     ``tile_ids`` uses Tenhou's 136 physical tile IDs, 0 through 135.  Supported
-    hand sizes are 4, 7, 10, and 13.  A non-tenpai hand raises
+    hand sizes are 1, 4, 7, 10, and 13.  A non-tenpai hand raises
     :class:`NotTenpaiError`.
     """
 

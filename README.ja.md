@@ -132,9 +132,10 @@ lake build sevenTileReport
 
 Goパッケージは廃止した。[`Mahjong.IrreducibleClassification`](Mahjong/IrreducibleClassification.lean)で
 `loadTable "reports"` を一度実行し、たとえば `classifyInt37 table [1, 2, 2, 3]` で `1223m` を分類する。
-CoreのInt37形式で4・7・10・13枚の手元牌を受け取り、物理牌容量を検査したうえで赤5を正規化する。
+CoreのInt37形式で1・4・7・10・13枚の手元牌を受け取り、物理牌容量を検査したうえで赤5を正規化する。
 レポートに基づく既存の分類ID、分解コード、既約形の病的プロファイルを返す。
-1枚単騎は削減先として扱うが、直接入力の対象外。無効、非聴牌、分類不明、曖昧な削減は区別して返す。
+1枚単騎を直接入力しても、還元で到達しても、ID `967`・コード `[2]`・プロファイル `healthy` を返す。
+無効、非聴牌、分類不明、曖昧な削減は区別して返す。
 天鳳の物理牌IDはCoreの [`decodeTenhouIds`](../mahjong-domain-core/MahjongDomain/Tenhou.lean) で検査し、
 `TenhouId.int37Index` で変換する。
 元の牌姿の分解コードや病的証拠には [`Mahjong.WaitDecompositionCode`](Mahjong/WaitDecompositionCode.lean) を使う。
@@ -234,7 +235,7 @@ lake env lean Mahjong/WaitCompletionFinder.lean
 ## Python分類サンプル
 
 外部利用向けに、Python標準ライブラリだけで動く
-`examples/irreducible_wait_classifier.py`を用意している。4・7・10・13枚の牌姿を重複のない
+`examples/irreducible_wait_classifier.py`を用意している。1・4・7・10・13枚の牌姿を重複のない
 Tenhou 136 ID列で受け取り、`waitDecompositionCodes`を計算する。さらに、待ち核集合を保つ完成面子を
 再帰的に除去する。既約結果の主分類キーは「待ち分解コード＋病的プロファイル」
 （健全・待ち抑制のみ・冗長曖昧性のみ・両方）で、病的マークもLeanと同じく完成面子を1つ除去して

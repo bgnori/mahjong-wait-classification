@@ -17,8 +17,7 @@
   class UnknownIrreducibleClassificationError extends WaitClassificationError {}
   class AmbiguousReductionError extends WaitClassificationError {}
 
-  const SIZES = [4, 7, 10, 13];
-  const DECOMPOSITION_SIZES = [1, ...SIZES];
+  const SIZES = [1, 4, 7, 10, 13];
   const INPUT_SIZES = [...SIZES, 14];
   const PAIR = 0, SEQUENCE = 1, TRIPLET = 2;
   const TANKI = 2, TOITSU = 3, RYANMEN = 5, KANCHAN = 7, PENCHAN = 11, SHUNTSU = 13, KOUTSU = 17;
@@ -28,8 +27,8 @@
     lookup[size] = new Map(lists.map((codes, i) => [codes.join(","), i]));
   }
 
-  function parseHand(text, allowSingle = false) {
-    return parseCounts(text, allowSingle ? DECOMPOSITION_SIZES : SIZES);
+  function parseHand(text) {
+    return parseCounts(text, SIZES);
   }
 
   function parseCounts(text, sizes) {
@@ -274,10 +273,10 @@
     return candidates;
   }
 
-  const decompose = (text) => decomposeCounts(parseHand(text, true));
+  const decompose = (text) => decomposeCounts(parseHand(text));
 
   function decomposeCounts(counts) {
-    validate(counts, DECOMPOSITION_SIZES);
+    validate(counts, SIZES);
     const decompositions = new Map();
     forEachWaitComponent(counts, (wait, partition, selected) => {
       const parts = partition.map((part, i) => {

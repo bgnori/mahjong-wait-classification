@@ -34,6 +34,14 @@ for (const h of ["1223m", "1223m111z", "1223m111222z", "1223m111222333z"]) {
 }
 assert.strictEqual(C.classify("1114m").classificationId, 967);
 assert.strictEqual(C.classify("1114m").pathologyProfile, "healthy");
+for (let tile = 0; tile < 34; tile++) {
+  const result = C.classify(C.TILE_NAMES[tile]);
+  assert.strictEqual(result.classificationId, 967);
+  assert.deepStrictEqual(result.waitDecompositionCodes, [2]);
+  assert.strictEqual(result.pathologyProfile, "healthy");
+  assert.deepStrictEqual(result.waits, [tile]);
+}
+assert.deepStrictEqual(C.classify("0m"), C.classify("5m"));
 assert.strictEqual(C.classify("1111222234444m").pathologyProfile, "both");
 assert.strictEqual(C.classify("89p11123456777s").pathologyProfile, "ambiguityOnly");
 const a = C.classify("2333345777p"), b = C.classify("3335666678s");
@@ -42,7 +50,7 @@ assert.strictEqual(a.pathologyProfile, "healthy");
 assert.strictEqual(b.pathologyProfile, "ambiguityOnly");
 assert.deepStrictEqual(C.classify("3450m"), C.classify("3455m"));
 assert.throws(() => C.classify("1111111m"), C.InvalidHandError);
-assert.throws(() => C.classify("1m"), C.InvalidHandError);
+assert.throws(() => C.classify("11m"), C.InvalidHandError);
 assert.throws(() => C.classify("8z1111m"), C.InvalidHandError);
 assert.throws(() => C.classify("1111z"), C.NotTenpaiError);
 
@@ -191,6 +199,7 @@ function classificationLinks(hand) {
 }
 assert.deepStrictEqual(classificationLinks("1223m"), ["../#classification-5-ambiguityOnly"]);
 assert.deepStrictEqual(classificationLinks("1114m"), ["../#classification-967-healthy"]);
+assert.deepStrictEqual(classificationLinks("4m"), ["../#classification-967-healthy"]);
 assert.deepStrictEqual(classificationLinks("1234m111222333z5z"), [
   "../#classification-967-healthy", "../#classification-967-healthy", "../#classification-7-healthy",
 ]);

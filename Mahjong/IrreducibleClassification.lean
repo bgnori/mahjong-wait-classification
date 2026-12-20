@@ -68,7 +68,7 @@ private def reachable (table : Table) : Nat → List Tile → List Result
     | reductions => (reductions.flatMap (reachable table fuel)).eraseDups
 
 def classifyInt37 (table : Table) (codes : List Int) : Except Failure Result := do
-  unless [4, 7, 10, 13].contains codes.length do throw .invalidHand
+  unless [1, 4, 7, 10, 13].contains codes.length do throw .invalidHand
   let physical ← codes.mapM fun code =>
     if h : code.toNat < 37 then
       if code < 0 then throw .invalidHand

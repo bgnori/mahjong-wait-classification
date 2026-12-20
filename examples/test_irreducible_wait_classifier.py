@@ -77,6 +77,16 @@ class IrreducibleWaitClassifierTest(unittest.TestCase):
         self.assertEqual(result.classification_id, 967)
         self.assertEqual(result.pathology_profile, classifier.PathologyProfile.HEALTHY)
 
+    def test_single_tile_is_the_tanki_base_class(self) -> None:
+        for tile_id in range(136):
+            with self.subTest(tile_id=tile_id):
+                result = classifier.classify_irreducible_wait([tile_id])
+                self.assertEqual(result.wait_decomposition_codes, (2,))
+                self.assertEqual(result.pathology_profile, classifier.PathologyProfile.HEALTHY)
+                self.assertEqual(result.classification_id, 967)
+                self.assertEqual(classifier.wait_decomposition_codes([tile_id]), (2,))
+                self.assertEqual(classifier.classify_irreducible_wait_id([tile_id]), 967)
+
     def test_red_five_identity_is_ignored(self) -> None:
         ordinary_five = [48, 53, 54, 56]
         red_five = [48, 52, 54, 56]
@@ -105,7 +115,7 @@ class IrreducibleWaitClassifierTest(unittest.TestCase):
         self.assertNotEqual(healthy.key, ambiguous.key)
 
     def test_invalid_and_non_tenpai_inputs(self) -> None:
-        invalid_hands = ([0, 0, 4, 8], [0, 4, 8, 136], [0])
+        invalid_hands = ([0, 0, 4, 8], [0, 4, 8, 136], [], [0, 0], [-1], [136])
         for hand in invalid_hands:
             with self.subTest(hand=hand), self.assertRaises(classifier.InvalidHandError):
                 classifier.classify_irreducible_wait(hand)

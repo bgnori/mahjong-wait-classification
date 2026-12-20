@@ -150,12 +150,12 @@ classification.
 The former Go package is retired. In
 [`Mahjong.IrreducibleClassification`](Mahjong/IrreducibleClassification.lean),
 call `loadTable "reports"` once, then `classifyInt37 table [1, 2, 2, 3]`
-for `1223m`. It accepts 4, 7, 10, or 13 standing tiles in Core's Int37
+for `1223m`. It accepts 1, 4, 7, 10, or 13 standing tiles in Core's Int37
 encoding, checks physical capacity, and normalizes red fives. It reports the
 stable ID, decomposition codes, and pathology profile of the reachable
 irreducible class. The ID table comes from the checked-in computation reports;
-the one-tile base class can be reached by reduction but is not accepted as
-direct input. Invalid, non-tenpai, unknown, and ambiguous inputs return
+direct single-tile input returns the tanki base class (ID `967`, codes `[2]`,
+profile `healthy`), as does reduction to that class. Invalid, non-tenpai, unknown, and ambiguous inputs return
 distinct failures. For Tenhou physical IDs, use Core's
 [`decodeTenhouIds`](../mahjong-domain-core/MahjongDomain/Tenhou.lean) before
 converting the decoded IDs with `TenhouId.int37Index`. For raw codes or pathology witnesses on the original hand,
@@ -263,7 +263,7 @@ lake env lean Mahjong/WaitCompletionFinder.lean
 ## Python Classification Example
 
 `examples/irreducible_wait_classifier.py` is a standard-library-only sample for
-external consumers. It accepts a 4-, 7-, 10-, or 13-tile hand as distinct Tenhou
+external consumers. It accepts a 1-, 4-, 7-, 10-, or 13-tile hand as distinct Tenhou
 136 IDs, computes `waitDecompositionCodes`, removes complete melds while preserving
 the exact wait-core set, and classifies the irreducible result by its decomposition
 codes plus pathology profile (`healthy`, `suppressionOnly`, `ambiguityOnly`, or
