@@ -106,6 +106,8 @@ JSON viewers preserve their exact value.
 Browse the generated four-, seven-, ten-, and thirteen-tile reports on the
 [public results site](https://bgnori.github.io/mahjong-wait-classification/). To view a local JSON report,
 open [`reports/report-viewer.html`](reports/report-viewer.html) and select or drop the report.
+The [tenpai frequency plot](https://bgnori.github.io/mahjong-wait-classification/frequency/)
+links rank-frequency points to classifications and representative hands.
 Sections are navigated in a full-width main area, with pagination for long lists.
 Each published JSON file and rendered report identifies the commit that last
 updated that result and when it was committed. This is the result's repository

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>聴牌形の頻度分布</title>
+  <link rel="canonical" href="https://bgnori.github.io/mahjong-wait-classification/frequency/">
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --ink: light-dark(#17202a, #edf2f7); --muted: light-dark(#526171, #aebdcc);
+      --paper: light-dark(#fff, #161d26); --line: light-dark(#d9e1e8, #344454);
+      --accent: light-dark(#155e75, #67e8f9); --panel: light-dark(#f4f8fb, #1e2936); }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 72rem; padding: 1.25rem; color: var(--ink); background: var(--paper); line-height: 1.6; }
+    a { color: var(--accent); }
+    h1, h2 { line-height: 1.25; }
+    .hint { color: var(--muted); font-size: .92rem; }
+    nav { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .chart { position: relative; margin: 1.25rem 0; }
+    svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .grid { stroke: var(--line); stroke-width: 1; }
+    .axis { stroke: var(--muted); stroke-width: 1.3; }
+    .axis-label, .legend { fill: var(--ink); font: 13px system-ui, sans-serif; }
+    .marker { cursor: pointer; outline: none; }
+    .marker .hit { fill: transparent; }
+    .marker .dot { fill: #304e80; stroke: var(--paper); stroke-width: 1; }
+    .marker:hover .dot, .marker:focus .dot, .marker.selected .dot { fill: #e17922; stroke: var(--ink); stroke-width: 2; }
+    .marker:focus .hit { stroke: var(--accent); stroke-width: 2; }
+    .tooltip { position: absolute; z-index: 2; width: min(26rem, calc(100% - 1rem)); padding: .75rem;
+      background: var(--paper); border: 1px solid var(--line); border-radius: .6rem;
+      box-shadow: 0 .4rem 1.2rem #0004; font-size: .9rem; }
+    .tooltip h2 { font-size: 1rem; margin: 0 0 .4rem; }
+    .tooltip ul { max-height: 15rem; overflow: auto; margin: 0; padding: 0; list-style: none; }
+    .tooltip li { padding: .4rem 0; border-top: 1px solid var(--line); }
+    .tooltip p { margin: .3rem 0; }
+    .entry { display: grid; gap: .2rem; }
+    .entry-links { display: flex; gap: .8rem; flex-wrap: wrap; }
+    .entry code { font-size: .9rem; }
+    .tiles { white-space: nowrap; }
+    .tile { display: inline-block; min-width: 1.2rem; padding: 0 .1rem; margin: 0 .04rem; text-align: center;
+      border: 1px solid var(--line); border-radius: .2rem; font-size: 1.05rem; line-height: 1.4; }
+    .tile.red { color: #d03932; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 1rem 0; }
+    .panel ul { margin: .5rem 0; padding-left: 1.25rem; }
+    .panel li { margin: .5rem 0; }
+    details { margin: 1.5rem 0; }
+    summary { cursor: pointer; font-weight: 650; }
+    input { font: inherit; width: min(100%, 28rem); padding: .4rem .6rem; margin: .75rem 0; }
+    .table-wrap { overflow: auto; max-height: 32rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: .4rem .6rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--panel); }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) { body { padding: .75rem; } .axis-label, .legend { font-size: 15px; } }
+  </style>
+</head>
+<body>
+  <nav aria-label="関連ページ">
+    <a href="../">全列挙レポート</a>
+    <a href="../classifier/">待ち形分類器</a>
+  </nav>
+  <header>
+    <h1>聴牌形の頻度分布</h1>
+    <p>通常形の待ち分類を、順位と出現件数の両対数で表示します。分類は待ち分解コードと病的プロファイルで区別します。</p>
+    <p class="hint">点にカーソルを当てるか、タップ・キーボードで選ぶと、分類と代表牌姿を確認できます。同順位は同じ位置に重なります。代表牌姿は分類を説明する例です。</p>
+  </header>
+
+  <section class="chart" id="chart" aria-label="順位と件数の両対数プロット">
+    <svg id="plot" viewBox="0 0 980 660" role="group" aria-labelledby="plot-title plot-desc">
+      <title id="plot-title">聴牌形の順位と出現件数</title>
+      <desc id="plot-desc">横軸は順位、縦軸は出現件数で、ともに対数軸です。同じ件数の分類は順位の中央値に重なります。</desc>
+    </svg>
+    <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  </section>
+
+  <section class="panel" aria-labelledby="selected-title">
+    <h2 id="selected-title">選択した分類</h2>
+    <div id="selected"><p class="hint">点を選ぶと、同順位の分類をここに一覧表示します。分類名のリンクから全列挙レポートへ移動できます。</p></div>
+  </section>
+
+  <details id="ranking">
+    <summary>全分類の一覧</summary>
+    <label for="search">分類ID・プロファイル・コード・代表牌姿で絞り込み</label><br>
+    <input id="search" type="search" placeholder="例: 967、healthy、23p77z">
+    <div class="table-wrap"><table>
+      <thead><tr><th>順位</th><th>件数</th><th>分類</th><th>コード</th><th>代表牌姿</th><th>待ち</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </details>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

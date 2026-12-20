@@ -100,6 +100,8 @@ lake build sevenTileReport
 生成済みレポートは[公開サイト](https://bgnori.github.io/mahjong-wait-classification/)で4・7・10・13枚形を
 選んで閲覧できる。手元のJSONを表示する場合は
 [`reports/report-viewer.html`](reports/report-viewer.html)を開いてレポートを選択またはドロップする。
+[聴牌形の頻度分布](https://bgnori.github.io/mahjong-wait-classification/frequency/)では、
+順位・件数の両対数プロットから各分類と代表牌姿へ移動できる。
 各集計・一覧はナビゲーションから切り替えてメイン領域に全幅表示し、長い一覧はページ送りで閲覧できる。
 公開JSONと画面にはレポートごとの最終更新コミットとリポジトリ登録日時を表示する。
 登録日時は計算実行日時ではなく、その結果JSONをGitへ登録した日時である。

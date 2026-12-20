@@ -19,6 +19,7 @@ CLASSIFIER_FILES = (
     "index.html", "app.js", "classifier.js", "classification-table.js",
     "decomposition-view.js", "shanten.js", "googlef0d3e3448c6a51cd.html",
 )
+FREQUENCY_FILES = ("index.html", "app.js", "data.js")
 
 
 def result_revision(path: Path, repository: str) -> dict[str, str]:
@@ -67,6 +68,10 @@ def build(output: Path, repository: str) -> None:
     classifier.mkdir(exist_ok=True)
     for name in CLASSIFIER_FILES:
         shutil.copy2(ROOT / "web" / name, classifier / name)
+    frequency = output / "frequency"
+    frequency.mkdir(exist_ok=True)
+    for name in FREQUENCY_FILES:
+        shutil.copy2(ROOT / "web/frequency" / name, frequency / name)
     (output / ".nojekyll").touch()
 
 

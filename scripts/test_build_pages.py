@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -66,10 +67,34 @@ class BuildPagesTest(unittest.TestCase):
                 [
                     "https://bgnori.github.io/mahjong-wait-classification/",
                     "https://bgnori.github.io/mahjong-wait-classification/classifier/",
+                    "https://bgnori.github.io/mahjong-wait-classification/frequency/",
                 ],
             )
             self.assertTrue((output / "index.html").is_file())
             self.assertTrue((output / "classifier/index.html").is_file())
+            self.assertTrue((output / "frequency/index.html").is_file())
+
+    def test_frequency_page_publishes_only_aggregate_and_public_examples(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output = Path(temporary_directory)
+            with patch.object(build_pages, "result_revision", return_value={}):
+                build_pages.build(output, "example/project")
+            page = (output / "frequency/index.html").read_text(encoding="utf-8")
+            self.assertIn('src="data.js"', page)
+            self.assertIn('src="app.js"', page)
+            self.assertIn('rel="canonical"', page)
+            self.assertIn("../#classification-", (output / "frequency/app.js").read_text(encoding="utf-8"))
+            self.assertIn('href="frequency/"', (output / "index.html").read_text(encoding="utf-8"))
+            self.assertIn('href="../frequency/"', (output / "classifier/index.html").read_text(encoding="utf-8"))
+            data = (output / "frequency/data.js").read_text(encoding="utf-8")
+            rows = json.loads(re.search(r"const data = (\[.*\]);", data, re.S).group(1))
+            self.assertEqual(len(rows), 125)
+            self.assertEqual(sum(row["count"] for row in rows), 58801)
+            allowed = {"rank", "rankLow", "rankHigh", "id", "profile", "codes", "count", "hand", "waits"}
+            self.assertTrue(all(set(row) == allowed for row in rows))
+            self.assertTrue(all(row["hand"] and row["waits"] for row in rows))
+            for private in ("202501", "202512", "bootstrap", "source", "match_id", "player", "tenhou"):
+                self.assertNotIn(private, data.lower())
 
     def test_write_report_adds_result_revision(self) -> None:
         revision = {

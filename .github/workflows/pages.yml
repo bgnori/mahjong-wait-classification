@@ -54,6 +54,7 @@ jobs:
       - name: Test Pages scripts
         run: |
           python3 -m unittest discover -s scripts -p 'test_build_pages.py'
+          node web/frequency/test.js
           python3 -m unittest discover -s _ci-tools/scripts -p 'test_build_ci_page.py'
           python3 -m unittest discover -s _ci-tools/scripts -p 'test_collect_build_metrics.py'
 
