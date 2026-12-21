@@ -63,7 +63,7 @@
   <header>
     <h1>聴牌形の頻度分布</h1>
     <p>通常形の待ち分類を、順位と出現件数の両対数で表示します。分類は待ち分解コードと病的プロファイルで区別します。</p>
-    <p class="hint">点にカーソルを当てるか、タップ・キーボードで選ぶと、分類と代表牌姿を確認できます。同順位は同じ位置に重なります。代表牌姿は分類を説明する例です。</p>
+    <p class="hint">点にカーソルを当てると分類と代表牌姿を確認できます。クリック・タップ・キーボードで点を選ぶと、下の「選択した分類」に表示されます。同順位は同じ位置に重なります。代表牌姿は分類を説明する例です。</p>
   </header>
 
   <section class="chart" id="chart" aria-label="順位と件数の両対数プロット">
@@ -76,7 +76,7 @@
 
   <section class="panel" aria-labelledby="selected-title">
     <h2 id="selected-title">選択した分類</h2>
-    <div id="selected"><p class="hint">点を選ぶと、同順位の分類をここに一覧表示します。分類名のリンクから全列挙レポートへ移動できます。</p></div>
+    <div id="selected"><p class="hint">点を選ぶと、その位置の分類をここに一覧表示します。「分類ページへ」のリンクから全列挙レポートへ移動できます。</p></div>
   </section>
 
   <details id="ranking">
@@ -91,5 +91,7 @@
 
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script data-goatcounter="https://bgnori.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

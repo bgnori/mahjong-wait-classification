@@ -83,6 +83,8 @@ class BuildPagesTest(unittest.TestCase):
             self.assertIn('src="data.js"', page)
             self.assertIn('src="app.js"', page)
             self.assertIn('rel="canonical"', page)
+            self.assertIn('data-goatcounter="https://bgnori.goatcounter.com/count"', page)
+            self.assertIn('async src="//gc.zgo.at/count.js"', page)
             self.assertIn("../#classification-", (output / "frequency/app.js").read_text(encoding="utf-8"))
             self.assertIn('href="frequency/"', (output / "index.html").read_text(encoding="utf-8"))
             self.assertIn('href="../frequency/"', (output / "classifier/index.html").read_text(encoding="utf-8"))

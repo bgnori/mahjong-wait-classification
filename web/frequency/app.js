@@ -104,7 +104,7 @@
       return wrapper;
     }
 
-    function entry(row) {
+    function entry(row, showClassificationLink) {
       const item = element("div", undefined, "entry");
       const title = element("strong", `ID ${row.id} · ${profiles[row.profile] || row.profile}`);
       const codes = element("span", `コード [${row.codes.join(", ")}]`, "hint");
@@ -112,20 +112,23 @@
       sample.append(element("span", "代表: "), tileText(row.hand), element("code", ` ${row.hand} `),
         element("span", " / 待ち: "), tileText(row.waits), element("code", ` ${row.waits}`));
       const links = element("div", undefined, "entry-links");
-      const classification = element("a", "分類ページへ");
-      classification.href = classificationHref(row);
+      if (showClassificationLink) {
+        const classification = element("a", "分類ページへ");
+        classification.href = classificationHref(row);
+        links.append(classification);
+      }
       const example = element("a", "代表牌姿を分類器で開く");
       example.href = sampleHref(row);
-      links.append(classification, example);
+      links.append(example);
       item.append(title, codes, sample, links);
       return item;
     }
 
-    function entries(rows) {
+    function entries(rows, showClassificationLink) {
       const list = element("ul");
       for (const row of rows) {
         const item = element("li");
-        item.append(entry(row));
+        item.append(entry(row, showClassificationLink));
         list.append(item);
       }
       return list;
@@ -137,7 +140,7 @@
         shown = group;
         tooltip.replaceChildren();
         tooltip.append(element("h2", `${rankLabel(group)} · ${number.format(group.count)}件 · ${group.rows.length}分類`));
-        tooltip.append(entries(group.rows));
+        tooltip.append(entries(group.rows, false));
       }
       tooltip.hidden = false;
       const chartBounds = chart.getBoundingClientRect();
@@ -164,7 +167,7 @@
       active = group.marker;
       active.classList.add("selected");
       selected.replaceChildren(element("h3", `${rankLabel(group)} · ${number.format(group.count)}件 · ${group.rows.length}分類`),
-        entries(group.rows));
+        entries(group.rows, true));
     }
 
     function gridLine(x1, y1, x2, y2, className) {
@@ -226,15 +229,15 @@
       marker.addEventListener("pointerleave", hideTooltip);
       marker.addEventListener("focus", event => showTooltip(group, event));
       marker.addEventListener("blur", hideTooltip);
-      marker.addEventListener("click", event => {
-        if (group.rows.length === 1) location.href = classificationHref(group.rows[0]);
-        else { select(group); showTooltip(group, event); }
-      });
+      function activate(event) {
+        select(group);
+        showTooltip(group, event);
+      }
+      marker.addEventListener("click", activate);
       marker.addEventListener("keydown", event => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          if (group.rows.length === 1) location.href = classificationHref(group.rows[0]);
-          else { select(group); showTooltip(group, event); }
+          activate(event);
         }
       });
       svg.append(marker);
