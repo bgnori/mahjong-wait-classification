@@ -50,7 +50,7 @@
     .table-wrap { overflow: auto; max-height: 32rem; }
     table { width: 100%; border-collapse: collapse; font-size: .9rem; }
     th, td { padding: .4rem .6rem; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-    th { position: sticky; top: 0; background: var(--panel); }
+    thead th { position: sticky; top: 0; background: var(--panel); }
     [hidden] { display: none !important; }
     @media (max-width: 600px) { body { padding: .75rem; } .axis-label, .legend { font-size: 15px; } }
   </style>
@@ -65,6 +65,15 @@
     <p>通常形の待ち分類を、順位と出現件数の両対数で表示します。分類は待ち分解コードと病的プロファイルで区別します。</p>
     <p class="hint">点にカーソルを当てると分類と代表牌姿を確認できます。クリック・タップ・キーボードで点を選ぶと、下の「選択した分類」に表示されます。同順位は同じ位置に重なります。代表牌姿は分類を説明する例です。</p>
   </header>
+
+  <section class="panel" aria-labelledby="cumulative-title">
+    <h2 id="cumulative-title">上位分類の累積割合</h2>
+    <p class="hint">全<span id="cumulative-total"></span>件を分母に、1位から件数を足し上げます。同じ件数の分類はまとめて加算し、各基準を初めて超える順位を示します。</p>
+    <div class="table-wrap"><table aria-labelledby="cumulative-title">
+      <thead><tr><th scope="col">基準</th><th scope="col">ここまでの順位</th><th scope="col">累積割合</th><th scope="col">累積件数</th></tr></thead>
+      <tbody id="cumulative-rows"></tbody>
+    </table></div>
+  </section>
 
   <section class="chart" id="chart" aria-label="順位と件数の両対数プロット">
     <svg id="plot" viewBox="0 0 980 660" role="group" aria-labelledby="plot-title plot-desc">

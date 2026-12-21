@@ -31,6 +31,17 @@ assert(grouped.length < data.length);
 assert(grouped.some(group => group.rows.length === 34 && group.count === 1));
 assert.equal(frequency.rankLabel({low: 5, high: 5}), "5位");
 assert.equal(frequency.rankLabel({low: 92, high: 125}), "92–125位（同順位）");
+const thresholds = frequency.cumulativeThresholds(grouped);
+assert.deepEqual(thresholds.find(row => row.threshold === 0.8),
+  {threshold: 0.8, low: 5, high: 5, count: 49501, share: 49501 / 58801});
+assert.deepEqual(thresholds.find(row => row.threshold === 0.999),
+  {threshold: 0.999, low: 73, high: 91, count: 58767, share: 58767 / 58801});
+const tied = frequency.cumulativeThresholds([
+  {low: 1, high: 1, count: 10, rows: [{}]},
+  {low: 2, high: 3, count: 5, rows: [{}, {}]},
+]);
+assert.deepEqual(tied.find(row => row.threshold === 0.5),
+  {threshold: 0.5, low: 2, high: 3, count: 20, share: 1});
 assert.equal(frequency.niceMax(125), 200);
 assert(Math.abs(frequency.fit(data).alpha - 2.505738199868724) < 1e-10);
 assert(Math.abs(frequency.fit(data, 11).alpha - 2.634903712418794) < 1e-10);

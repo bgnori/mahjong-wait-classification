@@ -16,6 +16,7 @@
   const suits = {m: 0x1f007, p: 0x1f019, s: 0x1f010};
   const honors = [0x1f000, 0x1f001, 0x1f002, 0x1f003, 0x1f006, 0x1f005, 0x1f004];
   const number = new Intl.NumberFormat("ja-JP");
+  const percent = new Intl.NumberFormat("ja-JP", {style: "percent", maximumFractionDigits: 2});
 
   function groups(rows) {
     const grouped = new Map();
@@ -29,6 +30,20 @@
 
   function rankLabel(row) {
     return row.low === row.high ? `${row.low}位` : `${row.low}–${row.high}位（同順位）`;
+  }
+
+  function cumulativeThresholds(rankedGroups) {
+    let cumulative = 0;
+    const totals = rankedGroups.map(group => {
+      cumulative += group.count * group.rows.length;
+      return {low: group.low, high: group.high, count: cumulative};
+    });
+    const total = cumulative;
+    const thresholds = [250, 500, 750, 800, 900, 950, 990, 999];
+    return thresholds.flatMap(threshold => {
+      const crossing = totals.find(row => row.count * 1000 > total * threshold);
+      return crossing ? [{...crossing, threshold: threshold / 1000, share: crossing.count / total}] : [];
+    });
   }
 
   function classificationHref(row) {
@@ -215,11 +230,24 @@
     const tailFit = fit(data, 11);
     fitLine(globalFit, 1, maxRank, "#187b83");
     fitLine(tailFit, 11, maxRank, "#8a3d80", "3 4");
-    const ideal = data.reduce((sum, row) => sum + row.count, 0) /
+    const total = data.reduce((sum, row) => sum + row.count, 0);
+    const ideal = total /
       Array.from({length: data.length}, (_, index) => index + 1).reduce((sum, rank) => sum + 1 / rank, 0);
     fitLine({alpha: 1, intercept: Math.log(ideal)}, 1, maxRank, "#e17922", "7 5");
 
-    for (const group of groups(data)) {
+    const rankedGroups = groups(data);
+    document.getElementById("cumulative-total").textContent = number.format(total);
+    const cumulativeRows = document.getElementById("cumulative-rows");
+    for (const row of cumulativeThresholds(rankedGroups)) {
+      const tr = element("tr");
+      const threshold = element("th", `${percent.format(row.threshold)}超`);
+      threshold.scope = "row";
+      tr.append(threshold, element("td", rankLabel(row)), element("td", percent.format(row.share)),
+        element("td", number.format(row.count)));
+      cumulativeRows.append(tr);
+    }
+
+    for (const group of rankedGroups) {
       const marker = svgElement("g", {class: "marker", tabindex: 0, role: "button",
         "aria-label": `${rankLabel(group)}、${number.format(group.count)}件、${group.rows.length}分類`});
       group.marker = marker;
@@ -285,5 +313,5 @@
     renderTable();
   }
 
-  return {groups, rankLabel, classificationHref, sampleHref, fit, niceMax, init};
+  return {groups, rankLabel, cumulativeThresholds, classificationHref, sampleHref, fit, niceMax, init};
 });
