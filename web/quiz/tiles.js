@@ -43,9 +43,11 @@
     });
   }
 
-  function bamboo(svg, x, y, color = "#247e50") {
-    svg.append(node("path", {d: `M${x} ${y - 7}v14m-3-10 3 3 3-3m-6 5 3 3 3-3`,
-      fill: "none", stroke: color, "stroke-width": 2.3, "stroke-linecap": "round", "stroke-linejoin": "round"}));
+  function bamboo(svg, x, y, color = "#247e50", angle = 0) {
+    const attrs = {d: `M${x} ${y - 7}v14m-3-10 3 3 3-3m-6 5 3 3 3-3`,
+      fill: "none", stroke: color, "stroke-width": 2.3, "stroke-linecap": "round", "stroke-linejoin": "round"};
+    if (angle) attrs.transform = `rotate(${angle} ${x} ${y})`;
+    svg.append(node("path", attrs));
   }
 
   function sou(svg, value) {
@@ -57,17 +59,18 @@
       return;
     }
     const positions = {
-      2: [[16, 23], [32, 41]], 3: [[24, 13], [14, 40], [34, 40]],
+      2: [[24, 18], [24, 46]], 3: [[24, 13], [14, 40], [34, 40]],
       4: [[14, 20], [34, 20], [14, 44], [34, 44]],
       5: [[12, 17], [36, 17], [24, 32], [12, 47], [36, 47]],
       6: [[12, 16], [36, 16], [12, 32], [36, 32], [12, 48], [36, 48]],
       7: [[24, 12], [12, 31], [24, 31], [36, 31], [12, 50], [24, 50], [36, 50]],
-      8: [[8, 15], [18, 23], [30, 23], [40, 15], [8, 41], [18, 49], [30, 49], [40, 41]],
+      8: [[8, 15, 0], [17, 20, -45], [31, 20, 45], [40, 15, 0],
+        [8, 49, 0], [17, 44, 45], [31, 44, -45], [40, 49, 0]],
       9: [[12, 12], [24, 12], [36, 12], [12, 32], [24, 32], [36, 32], [12, 52], [24, 52], [36, 52]],
     }[value];
-    positions.forEach(([x, y], i) => bamboo(svg, x, y,
+    positions.forEach(([x, y, angle], i) => bamboo(svg, x, y,
       (value === 5 && i === 2) || (value === 7 && i === 0) || (value === 9 && i % 3 === 1)
-        ? "#b82726" : "#247e50"));
+        ? "#b82726" : "#247e50", angle));
   }
 
   function tile(value) {
