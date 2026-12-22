@@ -134,7 +134,10 @@
     function nextQuestion() {
       question = pickQuestion(bands[staircase.band].rows, reserve, seen, random);
       if (!question) endReason = "shortage";
-      else seen.add(question.hand);
+      else {
+        question = {...question, tier: staircase.band + 1};
+        seen.add(question.hand);
+      }
     }
     nextQuestion();
 

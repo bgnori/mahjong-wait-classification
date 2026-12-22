@@ -50,4 +50,17 @@ test("generated question is irreducible; a repeated candidate uses reserve, then
   session.answer([27]);
   assert.equal(session.result.endReason, "shortage");
   assert.deepEqual(session.result.answers.map(row => row.correct), [false, true]);
+  assert.deepEqual(session.result.answers.map(row => row.tier), [1, 1]);
+});
+
+test("each answer records the tier in which it was asked, before moving", () => {
+  const rows = data.slice(0, 11);
+  const reserve = Object.fromEntries(rows.map(row => [`${row.id}:${row.profile}`, []]));
+  const session = createSession(rows, reserve, () => 0);
+  for (let i = 0; i < 2; i++) {
+    session.answer(classifier.classifyIrreducible(session.hand).waits);
+  }
+  session.answer([]);
+  for (let i = 0; i < 20 && !session.result; i++) session.answer([]);
+  assert.deepEqual(session.result.answers.slice(0, 3).map(row => row.tier), [1, 1, 2]);
 });

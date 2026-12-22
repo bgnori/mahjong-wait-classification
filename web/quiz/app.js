@@ -84,7 +84,7 @@
       message = `判定保留。${reason}`;
     } else {
       const descriptions = [...new Set([Math.floor(estimate), Math.ceil(estimate)])].map(i =>
-        `第${i + 1}段（順位位置 ${bands[i].from}–${bands[i].to}）`);
+        `Tier ${i + 1}（順位位置 ${bands[i].from}–${bands[i].to}）`);
       message = `対応できた頻度帯の目安：${descriptions.join("と")}。`;
     }
     byId("estimate").textContent = message;
@@ -102,7 +102,8 @@
       correct.append(element("span", "正答："), ...row.waits.map(tile));
       const link = element("a", "分類器で待ち分解を見る");
       link.href = `../classifier/?hand=${encodeURIComponent(row.hand)}`;
-      item.append(element("h3", `第${i + 1}問：${row.correct ? "正答" : "誤答"}`), hand, user, correct, link);
+      item.append(element("h3", `第${i + 1}問：${row.correct ? "正答" : "誤答"} ／ Tier ${row.tier}`),
+        hand, user, correct, link);
       return item;
     });
     byId("review").replaceChildren(...review);
