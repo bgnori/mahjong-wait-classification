@@ -8,6 +8,8 @@ on:
       - ".github/workflows/pages.yml"
       - "scripts/build_pages.py"
       - "scripts/test_build_pages.py"
+      - "examples/probe_staircase_question_bank.py"
+      - "examples/irreducible_wait_classifi*.py"
       - "web/**"
       - "reports/report-viewer.html"
       - "reports/four-tile-direct-report.json"
@@ -55,6 +57,7 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts -p 'test_build_pages.py'
           node web/frequency/test.js
+          node web/quiz/test.js
           python3 -m unittest discover -s _ci-tools/scripts -p 'test_build_ci_page.py'
           python3 -m unittest discover -s _ci-tools/scripts -p 'test_collect_build_metrics.py'
 

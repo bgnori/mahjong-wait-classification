@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -72,6 +73,15 @@ def build(output: Path, repository: str) -> None:
     frequency.mkdir(exist_ok=True)
     for name in FREQUENCY_FILES:
         shutil.copy2(ROOT / "web/frequency" / name, frequency / name)
+    quiz = output / "quiz"
+    quiz.mkdir(exist_ok=True)
+    for name in ("index.html", "quiz.js", "app.js"):
+        shutil.copy2(ROOT / "web/quiz" / name, quiz / name)
+    subprocess.run(
+        [sys.executable, str(ROOT / "examples/probe_staircase_question_bank.py"),
+         "--reserve", str(quiz / "reserve.js")],
+        check=True,
+    )
     (output / ".nojekyll").touch()
 
 

@@ -68,11 +68,25 @@ class BuildPagesTest(unittest.TestCase):
                     "https://bgnori.github.io/mahjong-wait-classification/",
                     "https://bgnori.github.io/mahjong-wait-classification/classifier/",
                     "https://bgnori.github.io/mahjong-wait-classification/frequency/",
+                    "https://bgnori.github.io/mahjong-wait-classification/quiz/",
                 ],
             )
             self.assertTrue((output / "index.html").is_file())
             self.assertTrue((output / "classifier/index.html").is_file())
             self.assertTrue((output / "frequency/index.html").is_file())
+
+    def test_build_wires_quiz_to_shared_data_and_generates_reserve(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output = Path(temporary_directory)
+            with patch.object(build_pages, "result_revision", return_value={}):
+                build_pages.build(output, "example/project")
+            page = output / "quiz/index.html"
+            for source in re.findall(r'<script src="([^"]+)"', page.read_text(encoding="utf-8")):
+                self.assertTrue((page.parent / source).is_file(), source)
+            frequency = (output / "frequency/index.html").read_text(encoding="utf-8")
+            self.assertIn('href="../quiz/"', frequency)
+            reserve = (page.parent / "reserve.js").read_text(encoding="utf-8")
+            self.assertTrue(json.loads(reserve.removeprefix("globalThis.WaitQuizReserve = ").rstrip(";\n")))
 
     def test_frequency_page_publishes_only_aggregate_and_public_examples(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

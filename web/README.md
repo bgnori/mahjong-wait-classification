@@ -30,7 +30,7 @@ python3 -m http.server 8000 --directory web
 「上位分類の累積割合」では、全出現件数に対して各基準を初めて超える順位・累積割合・件数を表示します。
 出現件数が同じ分類はひとまとめに加算します。
 累積割合とは別に、全分類を実牌譜で観測するための[半荘数の見積もり](../docs/tenpai-class-coverage-estimate-2026-12-22.md)もあります。
-この集計を出題に使う[階段法ページのローカル試作仕様](../docs/tenpai-staircase-page-spec.md)もあります（ページは未実装）。
+この集計を出題に使う[待ち牌クイズの試作仕様](../docs/tenpai-staircase-page-spec.md)もあります。
 点にカーソルを当てると、分類ID・病的プロファイル・代表牌姿・待ちをプレビューできます。
 クリック・タップ・キーボードで点を選んでもページは移動せず、「選択した分類」に同順位の分類を表示します。
 個別の分類ページへは「選択した分類」または「全分類の一覧」のリンクから移動できます。
@@ -39,6 +39,12 @@ python3 -m http.server 8000 --directory web
 元の牌譜・プレイヤー・期間別の集計・由来を示す情報は含めません。
 公開サイトでは `frequency/` に配置します。ローカルでは `scripts/build_pages.py` で
 サイトを組み立ててからHTTP配信すると、既存の分類ページへのリンクも確認できます。
+
+## 待ち牌クイズ（試作）
+
+リポジトリ直下で `python3 scripts/build_pages.py _site` を実行し、`python3 -m http.server 8000 --directory _site` で配信して `http://localhost:8000/quiz/` を開きます。ビルド時に予備問題を生成するため、`web/quiz` だけを直接配信すると動作しません。
+
+頻度ページの分類を使って、通常形の和了牌をすべて選ぶクイズです。回答はブラウザ内で採点し、終了後にまとめて表示します。回答の保存・送信は行わず、公開ページでは閲覧数のみを計測します。
 
 ## 検索エンジン向け設定
 
@@ -55,3 +61,4 @@ classifierの `hand` パラメータ付き共有URLは、パラメータなし�
 - `classification-table.js` は生成物です。分類表を更新したら `python3 web/generate_table.py` で再生成します。
 - テスト: `node web/test_classifier.js`(`reports/` の全代表牌姿が 967 分類に一致することなどを確認します)。
 - 頻度ページのテスト: `node web/frequency/test.js`。
+- 待ち牌クイズのテスト: `node web/quiz/test.js`。

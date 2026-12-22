@@ -201,28 +201,33 @@
     return local === undefined ? null : TABLE.idOffsets[size] + local;
   }
 
-  // Map of irreducible classifications reachable by wait-core-preserving meld removal.
-  const irreducible = memo((counts) => {
-    const original = analyze(counts);
-    const preserving = reductions(counts).filter((r) => {
+  function preservingReductions(counts, original) {
+    return reductions(counts).filter((r) => {
       const a = analyze(r);
       return a.codes.length && setEq(a.cores, original.cores);
     });
+  }
+
+  function terminalClassification(counts, codes) {
+    const id = lookupId(counts.reduce((a, b) => a + b, 0), codes);
+    return id === null ? null : {
+      waitDecompositionCodes: codes,
+      pathologyProfile: pathologyProfile(counts),
+      classificationId: id,
+    };
+  }
+
+  // Map of irreducible classifications reachable by wait-core-preserving meld removal.
+  const irreducible = memo((counts) => {
+    const original = analyze(counts);
+    const preserving = preservingReductions(counts, original);
     const out = new Map();
     if (preserving.length) {
       for (const r of preserving) for (const [k, v] of irreducible(r)) out.set(k, v);
       return out;
     }
-    const size = counts.reduce((a, b) => a + b, 0);
-    const id = lookupId(size, original.codes);
-    if (id !== null) {
-      const profile = pathologyProfile(counts);
-      out.set(original.codes.join(",") + "|" + profile, {
-        waitDecompositionCodes: original.codes,
-        pathologyProfile: profile,
-        classificationId: id,
-      });
-    }
+    const classification = terminalClassification(counts, original.codes);
+    if (classification) out.set(original.codes.join(",") + "|" + classification.pathologyProfile, classification);
     return out;
   });
 
@@ -238,6 +243,14 @@
   }
 
   const classify = (text) => classifyCounts(parseHand(text));
+
+  function classifyIrreducible(text) {
+    const counts = parseHand(text);
+    const original = analyze(counts);
+    if (!original.codes.length || preservingReductions(counts, original).length) return null;
+    const classification = terminalClassification(counts, original.codes);
+    return classification && {...classification, waits: [...original.waits].sort((a, b) => a - b)};
+  }
 
   function sevenPairsWait(counts) {
     let pairs = 0;
@@ -305,7 +318,7 @@
   })();
 
   return {
-    classify, classifyCounts, decompose, decomposeCounts, analyzeDiscards, parseHand, tenpaiShapes,
+    classify, classifyCounts, classifyIrreducible, decompose, decomposeCounts, analyzeDiscards, parseHand, tenpaiShapes,
     parseInputHand: (text) => parseCounts(text, INPUT_SIZES), TILE_NAMES,
     WaitClassificationError, InvalidHandError, NotTenpaiError,
     UnknownIrreducibleClassificationError, AmbiguousReductionError,
