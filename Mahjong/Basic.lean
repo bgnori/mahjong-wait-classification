@@ -10,7 +10,6 @@ public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Data.Fintype.Sum
-import Mathlib.Tactic.DeriveFintype
 
 @[expose] public section
 
