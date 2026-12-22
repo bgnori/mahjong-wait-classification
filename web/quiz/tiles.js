@@ -60,19 +60,20 @@
       4: [[14, 20], [34, 20], [14, 44], [34, 44]],
       5: [[12, 17], [36, 17], [24, 32], [12, 47], [36, 47]],
       6: [[12, 16], [36, 16], [12, 32], [36, 32], [12, 48], [36, 48]],
-      7: [[24, 13], [13, 29], [35, 29], [13, 46], [35, 46], [8, 55], [40, 55]],
+      7: [[24, 12], [12, 31], [24, 31], [36, 31], [12, 50], [24, 50], [36, 50]],
       8: [[12, 13], [36, 13], [12, 27], [36, 27], [12, 41], [36, 41], [12, 55], [36, 55]],
       9: [[12, 12], [24, 12], [36, 12], [12, 32], [24, 32], [36, 32], [12, 52], [24, 52], [36, 52]],
     }[value];
     positions.forEach(([x, y], i) => bamboo(svg, x, y,
-      value === 5 && i === 2 ? "#b82726" : value === 9 && i % 3 === 1 ? "#b82726" : "#247e50"));
+      (value === 5 && i === 2) || (value === 7 && i === 0) || (value === 9 && i % 3 === 1)
+        ? "#b82726" : "#247e50"));
   }
 
   function tile(value) {
     const svg = node("svg", {viewBox: "0 0 48 64", class: "tile-face", "aria-hidden": "true", focusable: "false"});
     svg.append(node("rect", {x: 1, y: 1, width: 46, height: 62, rx: 5, fill: "#fffdf3", stroke: "#ccd0bc", "stroke-width": 1.5}));
     if (value < 9) {
-      svg.append(text(numerals[value], 24, 18, 24, value === 4 ? "#b82726" : "#172321"),
+      svg.append(text(numerals[value], 24, 18, 24, "#172321"),
         text("萬", 24, 44, 23, "#b82726"));
     } else if (value < 18) pin(svg, value - 8);
     else if (value < 27) sou(svg, value - 17);
