@@ -75,7 +75,7 @@ def build(output: Path, repository: str) -> None:
         shutil.copy2(ROOT / "web/frequency" / name, frequency / name)
     quiz = output / "quiz"
     quiz.mkdir(exist_ok=True)
-    for name in ("index.html", "quiz.js", "app.js"):
+    for name in ("index.html", "quiz.js", "app.js", "tiles.js"):
         shutil.copy2(ROOT / "web/quiz" / name, quiz / name)
     subprocess.run(
         [sys.executable, str(ROOT / "examples/probe_staircase_question_bank.py"),

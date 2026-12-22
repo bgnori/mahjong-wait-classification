@@ -87,6 +87,7 @@ class BuildPagesTest(unittest.TestCase):
             self.assertIn('href="../quiz/"', frequency)
             reserve = (page.parent / "reserve.js").read_text(encoding="utf-8")
             self.assertTrue(json.loads(reserve.removeprefix("globalThis.WaitQuizReserve = ").rstrip(";\n")))
+            self.assertIn("tiles.js", page.read_text(encoding="utf-8"))
 
     def test_frequency_page_publishes_only_aggregate_and_public_examples(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

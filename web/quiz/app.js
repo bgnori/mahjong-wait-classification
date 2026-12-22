@@ -3,17 +3,15 @@
 
   const byId = id => document.getElementById(id);
   const error = byId("error");
-  if (!globalThis.WaitQuiz || !globalThis.WaitFrequencyData || !globalThis.WaitQuizReserve ||
+  if (!globalThis.WaitQuiz || !globalThis.WaitQuizTiles || !globalThis.WaitFrequencyData || !globalThis.WaitQuizReserve ||
       typeof globalThis.WaitClassifier?.classifyIrreducible !== "function") {
     error.textContent = "出題データを読み込めませんでした。ページを再読み込みしてください。";
     error.hidden = false;
     return;
   }
   const api = globalThis.WaitQuiz;
-  const groups = [["萬子", "萬", 9], ["筒子", "筒", 9], ["索子", "索", 9], ["字牌", "", 7]];
-  const honors = ["東", "南", "西", "北", "白", "發", "中"];
-  const names = groups.flatMap(([, suffix, size]) =>
-    Array.from({length: size}, (_, i) => suffix ? `${i + 1}${suffix}` : honors[i]));
+  const groups = [["萬子", 9], ["筒子", 9], ["索子", 9], ["字牌", 7]];
+  const names = globalThis.WaitQuizTiles.names;
   const selected = new Set();
   const tileButtons = [];
   let session;
@@ -24,14 +22,25 @@
     return node;
   }
 
-  for (const [label, suffix, size] of groups) {
+  function tile(value) {
+    const span = element("span");
+    span.className = "tile";
+    span.setAttribute("role", "img");
+    span.setAttribute("aria-label", names[value]);
+    span.title = names[value];
+    span.append(globalThis.WaitQuizTiles.tile(value));
+    return span;
+  }
+
+  for (const [label, size] of groups) {
     const group = element("fieldset");
     const choices = element("div");
     choices.className = "choices";
     group.append(element("legend", label), choices);
     for (let i = 0; i < size; i++) {
       const tile = tileButtons.length;
-      const control = element("button", suffix ? i + 1 : honors[i]);
+      const control = element("button");
+      control.append(globalThis.WaitQuizTiles.tile(tile));
       control.type = "button";
       control.setAttribute("aria-label", names[tile]);
       control.setAttribute("aria-pressed", "false");
@@ -57,11 +66,7 @@
     byId("submit").disabled = true;
     const title = byId("question-title");
     title.textContent = `第${session.number}問`;
-    const tiles = api.tileTypes(session.hand).map(tile => {
-      const span = element("span", names[tile]);
-      span.className = "tile";
-      return span;
-    });
+    const tiles = api.tileTypes(session.hand).map(tile);
     byId("hand").replaceChildren(...tiles);
     byId("results").hidden = true;
     byId("intro").hidden = true;
@@ -86,13 +91,18 @@
     byId("summary").textContent = `${answers.length}問中 ${answers.filter(row => row.correct).length}問正答`;
     const review = answers.map((row, i) => {
       const item = element("li");
-      const hand = api.tileTypes(row.hand).map(tile => names[tile]).join(" ");
-      const user = [...row.selected].sort((a, b) => a - b).map(tile => names[tile]).join("、");
-      const correct = row.waits.map(tile => names[tile]).join("、");
+      const hand = element("p");
+      const user = element("p");
+      const correct = element("p");
+      hand.className = user.className = correct.className = "review-tiles";
+      hand.setAttribute("aria-label", "牌姿");
+      hand.append(...api.tileTypes(row.hand).map(tile));
+      user.append(element("span", "自分の回答："), ...(row.selected.length ?
+        [...row.selected].sort((a, b) => a - b).map(tile) : [element("span", "わからない")]));
+      correct.append(element("span", "正答："), ...row.waits.map(tile));
       const link = element("a", "分類器で待ち分解を見る");
       link.href = `../classifier/?hand=${encodeURIComponent(row.hand)}`;
-      item.append(element("h3", `第${i + 1}問：${row.correct ? "正答" : "誤答"}`), element("p", hand),
-        element("p", `自分の回答：${user || "わからない"} ／ 正答：${correct}`), link);
+      item.append(element("h3", `第${i + 1}問：${row.correct ? "正答" : "誤答"}`), hand, user, correct, link);
       return item;
     });
     byId("review").replaceChildren(...review);
