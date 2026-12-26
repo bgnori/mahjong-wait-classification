@@ -3,7 +3,7 @@
 
   const byId = id => document.getElementById(id);
   const error = byId("error");
-  if (!globalThis.WaitQuiz || !globalThis.WaitQuizTiles || !globalThis.WaitFrequencyData || !globalThis.WaitQuizReserve ||
+  if (!globalThis.WaitQuiz || !globalThis.WaitQuizTiles || !globalThis.WaitFrequencyExpandedData || !globalThis.WaitQuizReserve ||
       typeof globalThis.WaitClassifier?.classifyIrreducible !== "function") {
     error.textContent = "出題データを読み込めませんでした。ページを再読み込みしてください。";
     error.hidden = false;
@@ -126,7 +126,7 @@
   }
 
   function start() {
-    update(() => { session = api.createSession(globalThis.WaitFrequencyData, globalThis.WaitQuizReserve); });
+    update(() => { session = api.createSession(globalThis.WaitFrequencyExpandedData, globalThis.WaitQuizReserve); });
   }
 
   byId("start").addEventListener("click", start);

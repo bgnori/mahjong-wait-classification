@@ -6,28 +6,23 @@
 })(globalThis, function (classifier) {
   "use strict";
 
-  const BOUNDARIES = [950, 990, 999];
-  const MAX_QUESTIONS = 20;
-  const REVERSALS = 6;
+  const MIN_COUNTS = [5000, 158, 5];
+  const MAX_QUESTIONS = 14;
+  const REVERSALS = 4;
   const ATTEMPTS_PER_CLASS = 4;
   const SUITS = "mpsz";
   const key = row => `${row.id}:${row.profile}`;
 
   function frequencyBands(rows) {
     const ranked = [...rows].sort((a, b) => b.count - a.count);
-    const total = ranked.reduce((sum, row) => sum + row.count, 0);
-    if (!total) throw new Error("頻度データがありません");
+    if (!ranked.length) throw new Error("頻度データがありません");
     const bands = [];
-    let accumulated = 0, start = 0, boundary = 0;
-    for (let i = 0; i < ranked.length; i++) {
-      accumulated += ranked[i].count;
-      if (ranked[i + 1]?.count === ranked[i].count) continue;
-      const previousBoundary = boundary;
-      while (boundary < BOUNDARIES.length && accumulated * 1000 > total * BOUNDARIES[boundary]) boundary++;
-      if (boundary !== previousBoundary || i + 1 === ranked.length) {
-        bands.push({from: start + 1, to: i + 1, rows: ranked.slice(start, i + 1)});
-        start = i + 1;
-      }
+    let start = 0;
+    for (const minimum of [...MIN_COUNTS, 0]) {
+      let end = start;
+      while (end < ranked.length && ranked[end].count >= minimum) end++;
+      if (end > start) bands.push({from: start + 1, to: end, rows: ranked.slice(start, end)});
+      start = end;
     }
     return bands;
   }

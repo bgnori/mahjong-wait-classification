@@ -43,7 +43,7 @@
   </style>
 </head>
 <body>
-  <nav aria-label="関連ページ"><a href="../frequency/">聴牌形の頻度分布</a></nav>
+  <nav aria-label="関連ページ"><a href="../frequency/?sample=expanded">聴牌形の頻度分布</a></nav>
   <header>
     <h1>待ち牌クイズ（試作）</h1>
     <p>面子手で聴牌している牌姿を見て、和了できる牌をすべて選びます。七対子・国士無双の待ちは含めません。</p>
@@ -52,7 +52,7 @@
   <p id="error" role="alert" hidden></p>
   <section id="intro" class="panel">
     <h2>受験前に</h2>
-    <p>最大20問、時間制限はありません。回答と正答は終了後に確認できます。再読み込みすると最初からになります。</p>
+    <p>最大14問、時間制限はありません。4反転（頻度帯を移動する向きが4回切り替わること）に達すると早めに終了します。回答と正答は終了後に確認できます。再読み込みすると最初からになります。</p>
     <button id="start" type="button" class="primary" disabled>始める</button>
   </section>
   <section id="quiz" aria-labelledby="question-title" hidden>
@@ -81,7 +81,7 @@
   </section>
   <script src="../classifier/classification-table.js"></script>
   <script src="../classifier/classifier.js"></script>
-  <script src="../frequency/data.js"></script>
+  <script src="../frequency/data-expanded.js"></script>
   <script src="reserve.js"></script>
   <script src="quiz.js"></script>
   <script src="tiles.js"></script>

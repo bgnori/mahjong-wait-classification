@@ -10,9 +10,9 @@ import re
 import irreducible_wait_classifier as classifier
 
 SUITS = "mpsz"
-LIMIT = 20
-BOUNDARIES = (950, 990, 999)
-DATA = Path(__file__).resolve().parents[1] / "web/frequency/data.js"
+LIMIT = 14
+MIN_COUNTS = (5000, 158, 5)
+DATA = Path(__file__).resolve().parents[1] / "web/frequency/data-expanded.js"
 
 
 def tiles(text: str) -> tuple[int, ...]:
@@ -99,32 +99,24 @@ def main():
     args = parser.parse_args()
     rows = [json.loads(line.strip().rstrip(",")) for line in DATA.read_text().splitlines()
             if line.lstrip().startswith('{"rank":')]
-    total = sum(row["count"] for row in rows)
-    if not total:
+    if not rows:
         raise ValueError(f"no frequency rows found in {DATA}")
     rng = Random(20261222)
     bands = {}
-    cumulative = 0
-    start = 1
-    remaining = list(BOUNDARIES)
-    for _, tied_rows in groupby(rows, key=lambda row: row["count"]):
-        for row in tied_rows:
-            pool, symmetries = question_pool(row)
-            bands.setdefault(start, []).append((row, pool, symmetries))
-            cumulative += row["count"]
-        end = row["rankHigh"]
-        crossed = [boundary for boundary in remaining if cumulative * 1000 > total * boundary]
-        if crossed:
-            remaining = remaining[len(crossed):]
-            start = end + 1
+    for row in rows:
+        band = sum(row["count"] < minimum for minimum in MIN_COUNTS)
+        pool, symmetries = question_pool(row)
+        if not pool:
+            raise ValueError(f"no candidate for class {row['id']} {row['profile']}")
+        bands.setdefault(band, []).append((row, pool, symmetries))
     if not args.reserve:
-        print("ranks classes symmetry>=20 with-shifts>=20 minimum capped-total random-draws")
-    for start, band in bands.items():
+        print(f"ranks classes symmetry>={LIMIT} with-shifts>={LIMIT} minimum capped-total random-draws")
+    for band in bands.values():
         counts = [len(pool) for _, pool, _ in band]
-        # Simulate the worst case for a band: all 20 questions come from it.
+        start = band[0][0]["rankLow"]
         end = band[-1][0]["rankHigh"]
-        if sum(counts) < LIMIT:
-            raise ValueError(f"not enough questions in ranks {start}-{end}")
+        if len({hand for _, pool, _ in band for hand in pool}) < LIMIT:
+            raise ValueError(f"not enough distinct questions in ranks {start}-{end}")
         eligible = [list(pool) for _, pool, _ in band]
         drawn = set()
         for _ in range(LIMIT):

@@ -81,13 +81,22 @@ class BuildPagesTest(unittest.TestCase):
             with patch.object(build_pages, "result_revision", return_value={}):
                 build_pages.build(output, "example/project")
             page = output / "quiz/index.html"
-            for source in re.findall(r'<script src="([^"]+)"', page.read_text(encoding="utf-8")):
+            html = page.read_text(encoding="utf-8")
+            self.assertIn('src="../frequency/data-expanded.js"', html)
+            for source in re.findall(r'<script src="([^"]+)"', html):
                 self.assertTrue((page.parent / source).is_file(), source)
             frequency = (output / "frequency/index.html").read_text(encoding="utf-8")
             self.assertIn('href="../quiz/"', frequency)
             reserve = (page.parent / "reserve.js").read_text(encoding="utf-8")
-            self.assertTrue(json.loads(reserve.removeprefix("globalThis.WaitQuizReserve = ").rstrip(";\n")))
-            self.assertIn("tiles.js", page.read_text(encoding="utf-8"))
+            pools = json.loads(reserve.removeprefix("globalThis.WaitQuizReserve = ").rstrip(";\n"))
+            data = (output / "frequency/data-expanded.js").read_text(encoding="utf-8")
+            rows = json.loads(re.search(r"const data = (\[.*\]);", data, re.S).group(1))
+            keys = [f"{row['id']}:{row['profile']}" for row in rows]
+            self.assertEqual(set(pools), set(keys))
+            self.assertTrue(all(1 <= len(pool) <= 14 for pool in pools.values()))
+            for start, end in ((0, 10), (10, 39), (39, 131), (131, 247)):
+                self.assertGreaterEqual(len({hand for key in keys[start:end] for hand, _ in pools[key]}), 14)
+            self.assertIn("tiles.js", html)
 
     def test_frequency_page_publishes_only_aggregate_and_public_examples(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

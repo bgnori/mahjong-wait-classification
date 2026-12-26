@@ -3,14 +3,17 @@
 const assert = require("node:assert/strict");
 const {test} = require("node:test");
 const classifier = require("../classifier.js");
-const data = require("../frequency/data.js");
+const data = require("../frequency/data-expanded.js");
 const {frequencyBands, createStaircase, createSession} = require("./quiz.js");
 
-test("frequency boundaries use strict counts and preserve ties", () => {
+test("frequency bands use inclusive lower bounds, preserve ties, and omit empty bands", () => {
   assert.deepEqual(frequencyBands(data).map(band => [band.from, band.to]),
-    [[1, 10], [11, 28], [29, 91], [92, 125]]);
-  assert.deepEqual(frequencyBands([{count: 95}, ...Array.from({length: 5}, () => ({count: 1}))])
-    .map(band => [band.from, band.to]), [[1, 6]]);
+    [[1, 10], [11, 39], [40, 131], [132, 247]]);
+  assert.deepEqual(frequencyBands([4, 5, 5, 157, 158, 158, 4999, 5000, 5000].map(count => ({count})))
+    .map(band => band.rows.map(row => row.count)),
+    [[5000, 5000], [4999, 158, 158], [157, 5, 5], [4]]);
+  assert.deepEqual(frequencyBands([{count: 5000}, {count: 4}]).map(band => [band.from, band.to]),
+    [[1, 1], [2, 2]]);
 });
 
 test("boundary attempts stay put and reset the streak", () => {
@@ -29,15 +32,24 @@ test("boundary attempts stay put and reset the streak", () => {
   assert.equal(stair.estimate, null);
 });
 
-test("sixth reversal on question 20 still produces an estimate", () => {
+test("fourth reversal on question 14 estimates from only the last two reversal origins", () => {
   const stair = createStaircase(4);
-  for (let i = 0; i < 9; i++) stair.answer(false);
-  const answers = [true, true, false, true, true, false, true, true, false, true, true];
+  const answers = [false, false, true, true, true, true, false, true, true, true, true, false, true, true];
   for (const answer of answers.slice(0, -1)) stair.answer(answer);
   assert.equal(stair.ended, false);
   stair.answer(answers.at(-1));
   assert.equal(stair.ended, true);
-  assert.equal(stair.estimate, 0.5);
+  assert.equal(stair.estimate, 2.5);
+});
+
+test("question 14 ends without an estimate when reversals are insufficient", () => {
+  const stair = createStaircase(4);
+  for (let i = 0; i < 13; i++) stair.answer(false);
+  assert.equal(stair.ended, false);
+  stair.answer(false);
+  assert.equal(stair.ended, true);
+  assert.equal(stair.estimate, null);
+  assert.throws(() => stair.answer(false));
 });
 
 test("generated question is irreducible; a repeated candidate uses reserve, then reports shortage", () => {
@@ -61,6 +73,6 @@ test("each answer records the tier in which it was asked, before moving", () => 
     session.answer(classifier.classifyIrreducible(session.hand).waits);
   }
   session.answer([]);
-  for (let i = 0; i < 20 && !session.result; i++) session.answer([]);
+  while (!session.result) session.answer([]);
   assert.deepEqual(session.result.answers.slice(0, 3).map(row => row.tier), [1, 1, 2]);
 });
