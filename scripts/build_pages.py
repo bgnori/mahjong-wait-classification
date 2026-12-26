@@ -20,7 +20,7 @@ CLASSIFIER_FILES = (
     "index.html", "app.js", "classifier.js", "classification-table.js",
     "decomposition-view.js", "shanten.js", "googlef0d3e3448c6a51cd.html",
 )
-FREQUENCY_FILES = ("index.html", "app.js", "data.js")
+FREQUENCY_FILES = ("index.html", "app.js", "data.js", "data-expanded.js")
 
 
 def result_revision(path: Path, repository: str) -> dict[str, str]:

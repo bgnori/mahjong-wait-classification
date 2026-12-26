@@ -96,6 +96,8 @@ class BuildPagesTest(unittest.TestCase):
                 build_pages.build(output, "example/project")
             page = (output / "frequency/index.html").read_text(encoding="utf-8")
             self.assertIn('src="data.js"', page)
+            self.assertIn('src="data-expanded.js"', page)
+            self.assertIn('href="?sample=expanded"', page)
             self.assertIn('src="app.js"', page)
             self.assertIn('rel="canonical"', page)
             self.assertIn('data-goatcounter="https://bgnori.goatcounter.com/count"', page)
@@ -103,15 +105,17 @@ class BuildPagesTest(unittest.TestCase):
             self.assertIn("../#classification-", (output / "frequency/app.js").read_text(encoding="utf-8"))
             self.assertIn('href="frequency/"', (output / "index.html").read_text(encoding="utf-8"))
             self.assertIn('href="../frequency/"', (output / "classifier/index.html").read_text(encoding="utf-8"))
-            data = (output / "frequency/data.js").read_text(encoding="utf-8")
-            rows = json.loads(re.search(r"const data = (\[.*\]);", data, re.S).group(1))
-            self.assertEqual(len(rows), 125)
-            self.assertEqual(sum(row["count"] for row in rows), 58801)
             allowed = {"rank", "rankLow", "rankHigh", "id", "profile", "codes", "count", "hand", "waits"}
-            self.assertTrue(all(set(row) == allowed for row in rows))
-            self.assertTrue(all(row["hand"] and row["waits"] for row in rows))
-            for private in ("202501", "202512", "bootstrap", "source", "match_id", "player", "tenhou"):
-                self.assertNotIn(private, data.lower())
+            for name, classes, total in (("data.js", 125, 58801), ("data-expanded.js", 247, 551259)):
+                with self.subTest(asset=name):
+                    data = (output / "frequency" / name).read_text(encoding="utf-8")
+                    rows = json.loads(re.search(r"const data = (\[.*\]);", data, re.S).group(1))
+                    self.assertEqual(len(rows), classes)
+                    self.assertEqual(sum(row["count"] for row in rows), total)
+                    self.assertTrue(all(set(row) == allowed for row in rows))
+                    self.assertTrue(all(row["hand"] and row["waits"] for row in rows))
+                    for private in ("202501", "202502", "202512", "bootstrap", "source", "match_id", "player", "tenhou"):
+                        self.assertNotIn(private, data.lower())
 
     def test_write_report_adds_result_revision(self) -> None:
         revision = {

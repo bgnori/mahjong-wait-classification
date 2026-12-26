@@ -1,12 +1,13 @@
 (function (root, factory) {
-  const data = typeof module === "object" && module.exports ? require("./data.js") : root.WaitFrequencyData;
-  const api = factory(data);
+  const commonJS = typeof module === "object" && module.exports;
+  const api = factory(commonJS ? require("./data.js") : root.WaitFrequencyData,
+    commonJS ? require("./data-expanded.js") : root.WaitFrequencyExpandedData);
   if (typeof module === "object" && module.exports) module.exports = api;
   else {
     root.WaitFrequency = api;
     if (typeof document !== "undefined") api.init(document);
   }
-})(typeof globalThis !== "undefined" ? globalThis : this, function (data) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (baseline, expanded) {
   "use strict";
 
   const profiles = {
@@ -75,6 +76,12 @@
   }
 
   function init(document) {
+    const expandedSelected = new URLSearchParams(document.location.search).get("sample") === "expanded";
+    const data = expandedSelected ? expanded : baseline;
+    if (expandedSelected) {
+      document.getElementById("sample-baseline").removeAttribute("aria-current");
+      document.getElementById("sample-expanded").setAttribute("aria-current", "page");
+    }
     const chart = document.getElementById("chart");
     const svg = document.getElementById("plot");
     const tooltip = document.getElementById("tooltip");
@@ -199,12 +206,12 @@
     defs.append(clip);
     svg.append(defs);
 
-    for (const tick of [1, 2, 5, 10, 20, 50, 100, 200]) {
+    for (const tick of [1, 2, 5, 10, 20, 50, 100, 200, 500]) {
       if (tick > maxRank) continue;
       gridLine(x(tick), top, x(tick), bottom, "grid");
       axisText(String(tick), x(tick), bottom + 22, "middle");
     }
-    for (const tick of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000]) {
+    for (const tick of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000]) {
       if (tick > maxCount) continue;
       gridLine(left, y(tick), right, y(tick), "grid");
       axisText(number.format(tick), left - 10, y(tick) + 4, "end");

@@ -17,6 +17,7 @@
     h1, h2 { line-height: 1.25; }
     .hint { color: var(--muted); font-size: .92rem; }
     nav { display: flex; gap: 1rem; flex-wrap: wrap; }
+    nav a[aria-current="page"] { color: var(--ink); font-weight: 650; text-decoration: none; }
     .chart { position: relative; margin: 1.25rem 0; }
     svg { width: 100%; height: auto; display: block; overflow: visible; }
     .grid { stroke: var(--line); stroke-width: 1; }
@@ -67,6 +68,12 @@
     <p class="hint">点にカーソルを当てると分類と代表牌姿を確認できます。クリック・タップ・キーボードで点を選ぶと、下の「選択した分類」に表示されます。同順位は同じ位置に重なります。代表牌姿は分類を説明する例です。</p>
   </header>
 
+  <nav aria-label="集計対象">
+    <a id="sample-baseline" href="./" aria-current="page">3,000半荘</a>
+    <a id="sample-expanded" href="?sample=expanded">28,119半荘</a>
+  </nav>
+  <noscript><p>頻度分布を表示するには JavaScript を有効にしてください。</p></noscript>
+
   <section class="panel" aria-labelledby="cumulative-title">
     <h2 id="cumulative-title">上位分類の累積割合</h2>
     <p class="hint">全<span id="cumulative-total"></span>件を分母に、1位から件数を足し上げます。同じ件数の分類はまとめて加算し、各基準を初めて超える順位を示します。</p>
@@ -100,6 +107,7 @@
   </details>
 
   <script src="data.js"></script>
+  <script src="data-expanded.js"></script>
   <script src="app.js"></script>
   <script data-goatcounter="https://bgnori.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>

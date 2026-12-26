@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const data = require("./data.js");
+const expanded = require("./data-expanded.js");
 const frequency = require("./app.js");
 const classifier = require("../classifier.js");
 
@@ -15,7 +16,7 @@ assert.equal(data.length, 125);
 assert.equal(data.reduce((sum, row) => sum + row.count, 0), 58801);
 assert.deepEqual(Object.keys(data[0]).sort(),
   ["codes", "count", "hand", "id", "profile", "rank", "rankHigh", "rankLow", "waits"].sort());
-for (const row of data) {
+for (const row of [...data, ...expanded]) {
   const classified = classifier.classify(row.hand);
   assert.equal(classified.classificationId, row.id, row.hand);
   assert.equal(classified.pathologyProfile, row.profile, row.hand);
@@ -46,4 +47,23 @@ assert.equal(frequency.niceMax(125), 200);
 assert(Math.abs(frequency.fit(data).alpha - 2.505738199868724) < 1e-10);
 assert(Math.abs(frequency.fit(data, 11).alpha - 2.634903712418794) < 1e-10);
 assert.equal(frequency.fit([{rank: 1, count: 1}, {rank: 1, count: 1}]), null);
+
+assert.equal(expanded.length, 247);
+assert.equal(expanded.reduce((sum, row) => sum + row.count, 0), 551259);
+const expandedGroups = frequency.groups(expanded);
+let rank = 1;
+let previousCount = Infinity;
+for (const group of expandedGroups) {
+  assert(group.count < previousCount);
+  assert.equal(group.low, rank);
+  assert.equal(group.high, rank + group.rows.length - 1);
+  assert.equal(group.rank, (group.low + group.high) / 2);
+  rank = group.high + 1;
+  previousCount = group.count;
+}
+assert.deepEqual(
+  frequency.cumulativeThresholds(expandedGroups).filter(row => [0.8, 0.95, 0.99].includes(row.threshold))
+    .map(row => [row.threshold, row.high]),
+  [[0.8, 5], [0.95, 11], [0.99, 28]],
+);
 console.log("frequency data and links ok");
